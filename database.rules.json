@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "rosters": {
+      "$roomId": {
+        ".read": true,
+        ".write": "auth != null && auth.uid === 'IUuIMSdpz7QuHWXCFBAvXEQaC6u1'",
+        ".validate": "newData.hasChildren(['updatedAt'])",
+        "days": {
+          "$date": {
+            ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isString() && newData.val().matches(/^[DNLO]$/)"
+          }
+        },
+        "notes": {
+          "$date": {
+            ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isString() && newData.val().length <= 120"
+          }
+        },
+        "cycleStartDay": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 28"
+        },
+        "updatedAt": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
