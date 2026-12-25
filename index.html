@@ -2258,6 +2258,33 @@ document.addEventListener("visibilitychange", function(){ if (!document.hidden){
 window.addEventListener("pageshow", function(e){ if (e.persisted) pull(true); });
 window.addEventListener("online", function(){ pull(true); });
 
+/* ================= new version of the page itself ================= */
+/* The page reloads by itself after a deploy, so family never has to refresh. "Newer" comes from the file's
+   Last-Modified date, so there is no version number to bump. Never reloads over unsaved edits. */
+var RELOADED_KEY = "roster.reloadedFor", lastCheck = 0;
+function canReload(){
+  if (document.hidden || S.net.dirty || S.net.inflight) return false;
+  if (S.view === "family") return true;
+  var inp = $("#dayNoteInput");
+  return S.view === "owner" && !S.edit && !document.querySelector("dialog[open]") &&
+    !(inp && (document.activeElement === inp || inp.value !== (S.notes[S.sel] || "")));
+}
+function checkVersion(){
+  if (!/^https?:/.test(location.protocol) || Date.now() - lastCheck < 5000 || !canReload()) return;
+  lastCheck = Date.now();
+  fetch(location.pathname, {method: "HEAD", cache: "no-store"}).then(function(res){
+    var lm = res.ok && res.headers.get("Last-Modified");
+    if (!lm || !(Date.parse(lm) > Date.parse(document.lastModified)) || !canReload()) return;
+    /* one reload per version, so an old copy from a cache can't cause a reload loop */
+    try { if (sessionStorage.getItem(RELOADED_KEY) === lm) return; sessionStorage.setItem(RELOADED_KEY, lm); } catch (e) { return; }
+    location.reload();
+  }).catch(function(){});
+}
+setInterval(checkVersion, 120000);
+document.addEventListener("visibilitychange", checkVersion);
+window.addEventListener("pageshow", checkVersion);
+window.addEventListener("online", checkVersion);
+
 /* ================= boot ================= */
 /* old links (#cloud=..., #r=...) now open the live family page */
 if (/^#(cloud|r)=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
