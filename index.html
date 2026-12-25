@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ภูมิทำงานวันไหน</title>
-<meta name="description" content="ตารางทำงานของภูมิ ดูได้ว่าวันไหนทำงาน วันไหนว่าง">
+<title>วันว่างของภูมิ</title>
+<meta name="description" content="ดูได้ว่าภูมิว่างวันไหน และทำงานวันไหน">
 <meta name="theme-color" content="#0E8A6D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -474,7 +474,7 @@ dialog::backdrop{background:var(--scrim)}
 
   <header class="fm-head">
     <div>
-      <h1 data-t="fam.title">ภูมิทำงานวันไหน</h1>
+      <h1 data-t="fam.title">วันว่างของภูมิ</h1>
       <p class="fm-live"><span class="live-pill" id="livePill"><span class="live-dot"></span><span id="liveText">อัปเดตสด</span></span><span id="famUpdated"></span></p>
     </div>
     <div class="fm-tools">
@@ -489,7 +489,7 @@ dialog::backdrop{background:var(--scrim)}
   <section class="card fm-today" id="famToday" aria-live="polite"></section>
 
   <details class="card fm-fold fm-cal" id="fold-cal" open>
-    <summary><span data-t="fam.calTitle">ปฏิทิน</span>
+    <summary><span data-t="fam.calTitle">ปฏิทิน (สีเขียว = ว่าง)</span>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </summary>
     <div class="fm-cal-head">
@@ -770,7 +770,7 @@ var I18N = {
   th: {
     themeBtn: "สลับสีพื้นหลัง สว่าง/มืด",
     fam: {
-      title: "ภูมิทำงานวันไหน",
+      title: "วันว่างของภูมิ",
       updated: function(s){ return "แก้ล่าสุด " + s; },
       live: "อัปเดตสด", liveOff: "ออฟไลน์",
       loading: "กำลังโหลด…",
@@ -799,7 +799,7 @@ var I18N = {
       noNextFree: "ยังไม่มีในตาราง",
       weekTitle: "7 วันข้างหน้า",
       bubbleIn: "อีก", bubbleDays: "วัน",
-      calTitle: "ปฏิทิน", thisMonth: "กลับมาเดือนนี้", swipeHint: "ปัดซ้าย-ขวาเพื่อเปลี่ยนเดือน",
+      calTitle: "ปฏิทิน (สีเขียว = ว่าง)", thisMonth: "กลับมาเดือนนี้", swipeHint: "ปัดซ้าย-ขวาเพื่อเปลี่ยนเดือน",
       prevMonth: "เดือนก่อน", nextMonth: "เดือนถัดไป",
       legend: {F: "ว่างทั้งวัน", A: "ว่างตอนเย็น (เช้านอนพักหลังกะดึก)", W: "ไปทำงาน", N: "มีโน้ต แตะเพื่ออ่าน"},
       noteLabel: "โน้ตจากภูมิ",
@@ -900,7 +900,7 @@ var I18N = {
   en: {
     themeBtn: "Switch light/dark",
     fam: {
-      title: "When is Poom working?",
+      title: "Poom's free days",
       updated: function(s){ return "Last change " + s; },
       live: "Live", liveOff: "Offline",
       loading: "Loading…",
@@ -929,7 +929,7 @@ var I18N = {
       noNextFree: "Not in the roster yet",
       weekTitle: "Next 7 days",
       bubbleIn: "in", bubbleDays: "days",
-      calTitle: "Calendar", thisMonth: "Back to this month", swipeHint: "Swipe left or right to change month",
+      calTitle: "Calendar (green = free)", thisMonth: "Back to this month", swipeHint: "Swipe left or right to change month",
       prevMonth: "Previous month", nextMonth: "Next month",
       legend: {F: "Free all day", A: "Free in the evening (sleeps after night shift)", W: "At work", N: "Has a note, tap to read"},
       noteLabel: "Note from Poom",
