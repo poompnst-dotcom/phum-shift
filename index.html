@@ -1,0 +1,2233 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ภูมิทำงานวันไหน</title>
+<meta name="description" content="ตารางทำงานของภูมิ ดูได้ว่าวันไหนทำงาน วันไหนว่าง">
+<meta name="theme-color" content="#0E8A6D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ตารางภูมิ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<script>
+/* set theme before paint: saved choice, else follow the phone/computer setting */
+(function(){
+  var t = null;
+  try { t = localStorage.getItem("roster.theme"); } catch (e) {}
+  if (t !== "dark" && t !== "light") t = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<style>
+:root{
+  --bg:#F5F6F8; --surface:#FFFFFF; --surface-2:#F0F2F5; --surface-3:#E7EAF0;
+  --fg:#161A22; --muted:#5B6373; --faint:#8D95A3; --line:#E3E6EB; --line-strong:#CBD1DC;
+  --ring:#2F6FEB; --warn:#B4541A; --warn-bg:#FFF1E6; --wknd:#C93A3A;
+  --day:#C27C00; --day-bg:#FFF1D1; --day-fg:#6B4200; --day-border:rgba(212,137,10,.38);
+  --night:#4B4FC9; --night-bg:#E5E6FC; --night-fg:#2B2F8F; --night-border:rgba(75,79,201,.36);
+  --leave:#2E8A62; --leave-bg:#DDF1E7; --leave-fg:#1C5B40; --leave-border:rgba(46,138,98,.36);
+  --free:#0E8A6D; --free-bg:#D7F3EA; --free-fg:#0B5545; --free-border:rgba(14,138,109,.40);
+  --half-bg:#EEF8F4; --half-fg:#2F6B5B;
+  --unk-bg:#F0F2F5; --unk-fg:#9AA1AE;
+  --note:#E0A100; --note-bg:#FFF6D9; --note-fg:#6B4E00;
+  --accent:#2F6FEB; --accent-fg:#FFFFFF;
+  --scrim:rgba(15,18,25,.42); --shadow:0 1px 2px rgba(15,18,25,.06); --shadow-md:0 6px 18px rgba(15,18,25,.09); --shadow-lg:0 16px 36px rgba(15,18,25,.16);
+  --f-ui:"IBM Plex Sans Thai","IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0F1115; --surface:#171A20; --surface-2:#1F232B; --surface-3:#262B36;
+  --fg:#E9EBF0; --muted:#A0A7B4; --faint:#6F7685; --line:#2A2F38; --line-strong:#3A4150;
+  --ring:#6E9BFF; --warn:#FFA066; --warn-bg:#382215; --wknd:#FF8A8A;
+  --day:#F2B13D; --day-bg:#3A2D12; --day-fg:#FFD688; --day-border:rgba(242,177,61,.38);
+  --night:#9196FF; --night-bg:#262A5E; --night-fg:#CDD0FF; --night-border:rgba(145,150,255,.38);
+  --leave:#4CC08C; --leave-bg:#173A2B; --leave-fg:#A6E8C8; --leave-border:rgba(76,192,140,.38);
+  --free:#34D399; --free-bg:#12352A; --free-fg:#A8F2D6; --free-border:rgba(52,211,153,.40);
+  --half-bg:#16261F; --half-fg:#8CCDB5;
+  --unk-bg:#1A1D23; --unk-fg:#5C6270;
+  --note:#F5C242; --note-bg:#3A3015; --note-fg:#FFE49A;
+  --accent:#4E86FF; --accent-fg:#0B101B;
+  --scrim:rgba(0,0,0,.64); --shadow:0 1px 2px rgba(0,0,0,.32); --shadow-md:0 8px 20px rgba(0,0,0,.38); --shadow-lg:0 18px 42px rgba(0,0,0,.58);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent;transition:transform .12s ease,background-color .16s ease,border-color .16s ease,opacity .16s ease}
+button:not(:disabled):active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.ic{width:16px;height:16px;flex:none;display:block}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted)}
+.mono{font-family:var(--f-mono);font-size:.92em;font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.wrap{
+  max-width:1100px;margin:0 auto;
+  padding-top:max(18px,env(safe-area-inset-top,0px));padding-bottom:calc(60px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:16px;
+}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:38px;padding:0 14px;border:1px solid var(--line);background:var(--surface);
+  border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;
+}
+.btn:hover:not(:disabled){background:var(--surface-2);border-color:var(--line-strong)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.primary:hover:not(:disabled){opacity:.9;background:var(--fg)}
+.btn.green{background:var(--free-bg);color:var(--free-fg);border-color:var(--free-border)}
+.btn.danger{color:var(--wknd)}
+.btn.sm{height:32px;padding:0 11px;font-size:13px;border-radius:8px}
+.btn.lg{height:48px;padding:0 20px;font-size:16px;border-radius:12px}
+.icon-btn{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);border-radius:10px;cursor:pointer;flex:none}
+.icon-btn:hover:not(:disabled){background:var(--surface-2)}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:var(--muted);font-weight:600;font-size:13px;padding:5px 11px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;padding:3px 10px 3px 8px;border-radius:999px;white-space:nowrap}
+.chip .ic{width:14px;height:14px}
+.chip.D{background:var(--day-bg);color:var(--day-fg)} .chip.D .ic{color:var(--day)}
+.chip.N{background:var(--night-bg);color:var(--night-fg)} .chip.N .ic{color:var(--night)}
+.chip.L{background:var(--leave-bg);color:var(--leave-fg)} .chip.L .ic{color:var(--leave)}
+.chip.O,.chip.A{background:var(--surface-2);color:var(--muted)}
+.chip.F{background:var(--free-bg);color:var(--free-fg)} .chip.F .ic{color:var(--free)}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));
+  background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:12px;
+  font-size:14px;font-weight:600;box-shadow:var(--shadow-lg);z-index:80;max-width:calc(100vw - 32px);text-align:center;
+}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.sync.ok .dot{background:var(--free)}
+.sync.busy .dot{background:var(--day)}
+.sync.err{color:var(--warn)} .sync.err .dot{background:var(--warn)}
+
+/* ================= FAMILY VIEW ================= */
+.fam{max-width:720px;font-size:18px;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+.fm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.fm-head h1{margin:0;font-size:30px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+.fm-head p{margin:4px 0 0;color:var(--muted);font-size:17px}
+.fm-tools{display:flex;gap:8px;align-items:center;flex:none}
+
+.fm-today{padding:24px 22px 22px;border-width:2px}
+.fm-today.D{border-color:var(--day-border);background:linear-gradient(160deg,var(--surface) 55%,var(--day-bg) 160%)}
+.fm-today.N{border-color:var(--night-border);background:linear-gradient(160deg,var(--surface) 55%,var(--night-bg) 160%)}
+.fm-today.F,.fm-today.L{border-color:var(--free-border);background:linear-gradient(160deg,var(--surface) 50%,var(--free-bg) 150%)}
+.fm-today.A{border-color:var(--free-border);background:linear-gradient(160deg,var(--surface) 55%,var(--half-bg) 150%)}
+.fm-label{font-size:19px;font-weight:600;color:var(--muted)}
+.fm-big{display:flex;align-items:center;gap:12px;margin:10px 0 6px}
+.fm-big .ic{width:44px;height:44px}
+.fm-big b{font-size:40px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.fm-today.D .fm-big .ic{color:var(--day)} .fm-today.N .fm-big .ic{color:var(--night)}
+.fm-today.F .fm-big .ic,.fm-today.L .fm-big .ic,.fm-today.A .fm-big .ic{color:var(--free)}
+.fm-sub{font-size:22px;font-weight:500}
+.fm-now{margin-top:14px;padding:12px 16px;border-radius:12px;background:var(--surface-2);font-size:19px}
+.fm-row .s small.wk-note{color:var(--note-fg);background:var(--note-bg);border-left:4px solid var(--note);padding:3px 10px;border-radius:6px;font-weight:600;width:fit-content;max-width:100%}
+.fm-row .s{min-width:0}
+.fm-row .s small,.fm-notebox,.fm-detail,.fm-now{overflow-wrap:anywhere}
+.det-sub{margin-top:8px;font-size:19px;color:var(--muted)}
+
+.fm-next{padding:20px 22px}
+.nx-row{display:flex;align-items:center;gap:16px}
+.nx-text{flex:1;min-width:0}
+.nx-bubble{
+  flex:none;width:94px;height:94px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--free-bg);color:var(--free-fg);border:2px solid var(--free-border);line-height:1.1;text-align:center;
+}
+.nx-bubble b{font-size:36px;font-weight:700;font-variant-numeric:tabular-nums}
+.nx-bubble small{font-size:15px;font-weight:600}
+.nx-bubble.word b{font-size:19px}
+/* entrance and small touches */
+.fam > .card,.fam > header{animation:cardIn .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cardIn{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+.fam > :nth-child(3){animation-delay:.03s} .fam > :nth-child(4){animation-delay:.06s}
+.fam > :nth-child(5){animation-delay:.09s} .fam > :nth-child(6){animation-delay:.12s}
+.fm-big .ic.draw path{stroke-dasharray:32;stroke-dashoffset:32;animation:drawCheck .45s .2s ease-out forwards}
+@keyframes drawCheck{to{stroke-dashoffset:0}}
+.icon-btn.spin .ic{animation:spinOnce .5s ease}
+@keyframes spinOnce{from{transform:rotate(-120deg) scale(.6);opacity:.3}to{transform:none;opacity:1}}
+.fm-fold > summary:active{background:var(--surface-2)}
+.fm-row{transition:background-color .15s ease,transform .12s ease}
+.fm-row:active{transform:scale(.985)}
+.fm-detail.pop{animation:fadeUp .25s ease}
+.fm-next .when{font-size:30px;font-weight:700;line-height:1.25;margin:6px 0 4px;color:var(--free)}
+.fm-next .more{font-size:20px;color:var(--fg)}
+.fm-next .more span{color:var(--muted)}
+
+.fm-fold{padding:0 10px 12px;overflow:hidden}
+.fm-fold > summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;
+  padding:16px 12px;font-size:22px;font-weight:700;user-select:none;-webkit-user-select:none;
+}
+.fm-fold > summary::-webkit-details-marker{display:none}
+/* chevron sits right after the title: points right when closed, down when open */
+.fm-fold > summary .chev{flex:none;width:24px;height:24px;margin:2px 0 0 2px;color:var(--muted);transform:rotate(-90deg);transition:transform .12s ease-out,color .12s ease-out}
+.fm-fold.is-open > summary .chev{transform:none}
+.fm-fold:not(.is-open) > summary .chev{transform:rotate(-90deg)}
+.fm-fold > summary:hover .chev{color:var(--fg)}
+.fm-fold.closing > :not(summary){opacity:0;transition:opacity .1s ease}
+.fm-fold:not([open]){padding-bottom:0}
+.fm-cal h2{font-size:22px;margin:0;font-weight:700}
+.fm-month{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.fm-cal-head .icon-btn{width:46px;height:46px;border-radius:14px;transition:transform .15s ease,background-color .15s ease,border-color .15s ease}
+.fm-cal-head .icon-btn .ic{width:22px;height:22px}
+.fm-cal-head .icon-btn:hover{border-color:var(--free-border);background:var(--free-bg);color:var(--free-fg)}
+.fm-cal-head .icon-btn:active{transform:scale(.9)}
+.fm-thismonth{
+  border:0;background:var(--free-bg);color:var(--free-fg);font-weight:700;font-size:15px;
+  padding:5px 14px;border-radius:999px;cursor:pointer;animation:popIn .25s cubic-bezier(.2,.9,.3,1.3);
+}
+.fm-stage{overflow:hidden;margin:-8px;padding:8px;touch-action:pan-y}
+.slide-next{animation:slideNext .24s cubic-bezier(.2,.8,.2,1)}
+.slide-prev{animation:slidePrev .24s cubic-bezier(.2,.8,.2,1)}
+.fade-up{animation:fadeUp .2s ease-out}
+@keyframes slideNext{from{opacity:0;transform:translate3d(32px,0,0)}to{opacity:1;transform:none}}
+@keyframes slidePrev{from{opacity:0;transform:translate3d(-32px,0,0)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translate3d(0,5px,0)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.fm-swipe{display:none;margin:10px 0 0;text-align:center;font-size:15px;color:var(--faint)}
+@media (hover:none) and (pointer:coarse){.fm-swipe{display:block}}
+.fm-cell{transition:transform .12s ease}
+.fm-cell:active{transform:scale(.94)}
+.fm-row{
+  appearance:none;width:100%;border:0;background:none;text-align:left;cursor:pointer;
+  display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:12px;font-size:20px;
+}
+.fm-row + .fm-row{border-top:1px solid var(--line);border-radius:0}
+.fm-row:hover{background:var(--surface-2)}
+.fm-row .d{min-width:118px;font-weight:600}
+.fm-row .d small{display:block;font-weight:400;color:var(--muted);font-size:17px}
+.fm-row .s{flex:1;display:flex;flex-direction:column;gap:4px}
+.fm-row .s small{color:var(--muted);font-size:17px}
+.tag{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:18px;padding:5px 14px 5px 11px;border-radius:999px;width:max-content;max-width:100%}
+.tag .ic{width:19px;height:19px}
+.tag.D{background:var(--day-bg);color:var(--day-fg)} .tag.D .ic{color:var(--day)}
+.tag.N{background:var(--night-bg);color:var(--night-fg)} .tag.N .ic{color:var(--night)}
+.tag.F,.tag.L{background:var(--free-bg);color:var(--free-fg)} .tag.F .ic,.tag.L .ic{color:var(--free)}
+.tag.A{background:var(--free-bg);color:var(--free-fg)} .tag.A .ic{color:var(--free)}
+.tag.U{background:var(--unk-bg);color:var(--unk-fg)}
+
+.fm-cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px 10px}
+.fm-cal-head h2{margin:0;text-align:center;flex:1}
+.fm-dow,.fm-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.fm-dow div{text-align:center;font-size:17px;font-weight:600;color:var(--muted);padding-bottom:4px}
+.fm-dow .we{color:var(--wknd)}
+.fm-cell{
+  position:relative;appearance:none;border:1px solid transparent;border-radius:12px;min-height:74px;padding:8px 2px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--surface-2);color:var(--fg);min-width:0;
+}
+.fm-cell .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;min-width:32px;text-align:center;border-radius:999px;padding:0 4px}
+.fm-cell .l{font-size:14px;font-weight:600;line-height:1.15;text-align:center}
+.fm-cell.blank{visibility:hidden}
+.fm-cell.W{background:var(--surface-2);color:var(--fg)}
+.fm-cell.W .l{color:var(--muted);font-weight:500}
+.fm-cell.F{background:var(--free);color:#fff}
+.fm-cell.F .l{font-weight:700;color:rgba(255,255,255,.92)}
+:root[data-theme="dark"] .fm-cell.F{background:#1D7F63;color:#fff}
+/* evening-free day: top half grey (sleeping after night shift), bottom half green (free) */
+.fm-cell.A{background:linear-gradient(180deg,var(--surface-2) 0 48%,var(--free) 48% 100%) border-box no-repeat;color:var(--fg);justify-content:space-between;padding:8px 2px 6px}
+:root[data-theme="dark"] .fm-cell.A{background:linear-gradient(180deg,var(--surface-2) 0 48%,#1D7F63 48% 100%) border-box no-repeat}
+.fm-cell.A .l{color:#fff;font-weight:700;white-space:nowrap;letter-spacing:-.02em}
+.half-swatch{background:linear-gradient(180deg,var(--surface-3) 0 50%,var(--free) 50% 100%)!important}
+.fm-cell.U{background:none;color:var(--unk-fg);border:1px solid var(--line)}
+.fm-cell.past{opacity:.4}   /* faded but keeps its colour, so a past free day never looks like a work day */
+/* today: solid outline plus a soft ring that grows and fades (opacity/transform only, cheap on phones),
+   drawn above the neighbouring cells */
+.fm-cell.today{z-index:2;box-shadow:0 0 0 3px var(--fg)}
+.fm-cell.today .n{background:var(--fg);color:var(--bg)}
+.fm-cell.today::after{
+  content:"";position:absolute;inset:-3px;border-radius:14px;border:3px solid var(--free);
+  pointer-events:none;will-change:transform,opacity;animation:todayRing 2.4s cubic-bezier(.2,.7,.3,1) infinite;
+}
+@keyframes todayRing{0%{opacity:.85;transform:scale(1)}65%,100%{opacity:0;transform:scale(1.16)}}
+.fm-cell.sel:not(.today){box-shadow:0 0 0 3px var(--ring)}
+.fm-cell .nd{position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:var(--note);box-shadow:0 0 0 2px var(--surface)}
+.fm-live{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 0;color:var(--muted);font-size:17px}
+.live-pill{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 9px;border-radius:999px;background:var(--free-bg);color:var(--free-fg);font-size:15px;font-weight:700}
+.live-pill.off{background:var(--warn-bg);color:var(--warn)}
+.live-dot{width:9px;height:9px;border-radius:50%;background:var(--free);position:relative;flex:none}
+.live-pill.off .live-dot{background:var(--warn)}
+.live-pill:not(.off) .live-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--free);animation:livePulse 1.8s ease-out infinite}
+@keyframes livePulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+.fm-notebox{margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--note-bg);color:var(--note-fg);border-left:5px solid var(--note);font-size:19px;font-weight:500}
+.fm-notebox small{display:block;font-size:15px;font-weight:700;opacity:.85;margin-bottom:2px}
+.fm-legend{display:flex;flex-wrap:wrap;gap:10px 18px;padding:16px 4px 0;font-size:17px;color:var(--fg)}
+.fm-legend span{display:inline-flex;align-items:center;gap:8px}
+.fm-legend i{width:20px;height:20px;border-radius:6px;display:inline-block}
+.fm-detail{margin:14px 2px 0;padding:16px 18px;border-radius:12px;background:var(--surface-2);font-size:19px}
+.fm-detail b{display:block;font-size:21px;margin-bottom:10px}
+.fm-foot{color:var(--muted);font-size:17px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;padding:4px 0}
+.linkish{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:14px;padding:8px}
+.owner-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 14px;border-radius:12px;background:var(--fg);color:var(--bg);font-size:14px;font-weight:600;
+}
+.owner-bar .btn{height:32px;font-size:13px;background:var(--bg);color:var(--fg);border-color:var(--bg)}
+.login{padding:24px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.login h2{margin:0;font-size:22px}
+.login p{margin:0;color:var(--muted);font-size:15px}
+.login code{font-family:var(--f-mono);font-size:13px;background:var(--surface-2);padding:2px 6px;border-radius:6px;word-break:break-all}
+
+@media (max-width:420px){
+  .fm-head h1{font-size:27px}
+  .fm-big b{font-size:36px}
+  .fm-sub{font-size:20px}
+  .fm-row{font-size:19px;padding:14px 8px}
+  .fm-row .d{min-width:100px}
+  .fm-cell{min-height:66px;border-radius:10px;padding:6px 1px}
+  .fm-cell .n{font-size:20px}
+  .fm-cell .l{font-size:13px}
+  .fm-fold{padding:0 6px 10px}
+  .fm-dow,.fm-grid{gap:4px}
+  .fm-dow div{font-size:16px}
+  .nx-bubble{width:80px;height:80px}
+  .nx-bubble b{font-size:30px}
+  .fm-next .when{font-size:26px}
+  .fm-cell.A .l{font-size:11.5px}
+}
+
+/* ================= OWNER VIEW ================= */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:22px;font-weight:700;margin:0;line-height:1.25}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+@media (max-width:780px){.hero-grid{grid-template-columns:minmax(0,1fr)}}
+.hero-card{appearance:none;width:100%;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:18px 20px}
+.hero-card:hover{border-color:var(--line-strong)}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.nx-title{font-size:20px;font-weight:700;margin:3px 0 8px;line-height:1.25}
+.nx-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;color:var(--muted);font-size:13.5px}
+.nx-count{text-align:right;flex:none}
+.cd{font-size:25px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.cd-l{font-size:12.5px;color:var(--muted);margin-top:2px}
+.progress-track{height:5px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.progress-fill{height:100%;border-radius:999px;background:var(--day)}
+.progress-fill.N{background:var(--night)}
+.hero-card.free-card{border-color:var(--free-border)}
+.hero-card.free-card .cd{color:var(--free)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:16px;align-items:start}
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:16px;min-width:0}
+@media (max-width:940px){.layout{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+.cal{padding:16px 14px 14px;min-width:0}
+.cal-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:0 4px 14px}
+.cyc{display:flex;align-items:center;gap:10px;min-width:0}
+.cyc h2{margin:0;font-size:18px;font-weight:700;line-height:1.25;white-space:nowrap}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn.on{background:var(--free-bg);color:var(--free-fg);border-color:var(--free-border)}
+.edit-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:0 4px 14px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-strong)}
+.edit-bar .seg{background:var(--surface)}
+.edit-bar .seg button[data-brush="D"][aria-pressed="true"]{background:var(--day-bg);color:var(--day-fg)}
+.edit-bar .seg button[data-brush="N"][aria-pressed="true"]{background:var(--night-bg);color:var(--night-fg)}
+.edit-bar .seg button[data-brush="L"][aria-pressed="true"]{background:var(--leave-bg);color:var(--leave-fg)}
+.edit-bar .seg button[data-brush="O"][aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.edit-bar .hint{font-size:12.5px;color:var(--muted)}
+.eb-actions{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;align-items:center}
+.cal-empty{margin:0 4px 12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:13.5px}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow{padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.dow div{text-align:center;font-size:12px;font-weight:600;color:var(--muted)}
+.dow .we{color:var(--wknd)}
+.grid{row-gap:3px;user-select:none;-webkit-user-select:none}
+.grid.editing{touch-action:none}
+.grid.editing .cell{cursor:crosshair}
+.cell{appearance:none;border:0;background:none;padding:6px 0 8px;border-radius:11px;display:flex;flex-direction:column;align-items:stretch;gap:6px;cursor:pointer;min-width:0;position:relative}
+.cell:hover{background:var(--surface-2)}
+.cell.sel{background:var(--surface-2);box-shadow:inset 0 0 0 2px var(--fg)}
+.num{align-self:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;height:26px;line-height:26px;padding:0 8px;border-radius:999px;white-space:nowrap}
+.num small{font-size:10.5px;font-weight:500;color:var(--muted);margin-left:3px}
+.cell.we .num{color:var(--wknd)}
+.cell.out .num,.cell.out .bar{opacity:.35}
+.cell.today .num{background:var(--fg);color:var(--bg)}
+.cell.today .num small{color:inherit;opacity:.75}
+.bar{height:32px;margin:0 3px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:5px;font-weight:700;font-size:13px}
+.bar .ic{width:14px;height:14px}
+.bar.D{background:var(--day-bg);color:var(--day-fg)} .bar.D .ic{color:var(--day)}
+.bar.N{background:var(--night-bg);color:var(--night-fg)} .bar.N .ic{color:var(--night)}
+.bar.L{background:var(--leave-bg);color:var(--leave-fg)} .bar.L .ic{color:var(--leave)}
+.bar.F{background:var(--free-bg);color:var(--free-fg);border:1px dashed var(--free-border);font-weight:600;font-size:12px}
+.bar.F-rec{background:var(--surface-2);color:var(--muted);border:1px dashed var(--line-strong);font-weight:500;font-size:11.5px}
+.bar.jl{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0;border-left:0}
+.bar.jr{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0;border-right:0}
+.bar.empty{background:none}
+.dots{position:absolute;top:6px;right:7px;display:flex;gap:3px}
+.warn{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.note-dot{width:6px;height:6px;border-radius:50%;background:var(--ring)}
+.cal-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:14px 4px 0;margin-top:8px;border-top:1px solid var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--muted)}
+.legend .lg{display:inline-flex;align-items:center;gap:6px}
+.meta{font-size:12.5px;color:var(--faint)}
+.detail{padding:18px 20px}
+.dt-day{font-size:22px;font-weight:700;line-height:1.2;margin-top:3px}
+.dt-date{color:var(--muted);font-size:14px;margin:2px 0 12px}
+.dt-status{font-size:13px;color:var(--muted);margin-top:10px}
+.facts{margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-size:14px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.facts dd.low{color:var(--warn);font-weight:600}
+.dt-note{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:13px;color:var(--muted)}
+.dt-note.warn-box{background:var(--warn-bg);color:var(--warn)}
+.dt-note.free-box{background:var(--free-bg);color:var(--free-fg)}
+.quick-shift{display:flex;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.quick-shift button{flex:1;min-width:64px;height:34px;font-size:13px;padding:0 8px}
+.note-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.note-box label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.note-row{display:flex;gap:6px}
+.note-input{flex:1;min-width:0;height:36px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:var(--bg);font-size:14px}
+.note-input:focus{border-color:var(--ring);outline:none}
+details.more{overflow:hidden}
+details.more summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:14px 20px;font-weight:600;font-size:15px;user-select:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary:hover{background:var(--surface-2)}
+.hint{font-weight:400;font-size:13px;color:var(--muted)}
+.chev{flex:none;width:18px;height:18px;color:var(--muted);transform:rotate(-90deg);transition:transform .12s ease-out}
+details[open] .chev{transform:none}
+details.more summary .chev{order:1}
+details.more summary .hint{order:2}
+details.more summary:hover .chev{color:var(--fg)}
+.panel{border-top:1px solid var(--line);padding:12px 20px 16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:10px;padding:10px 12px;min-width:0}
+.stat b{display:block;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{display:block;font-size:12px;color:var(--muted);line-height:1.35;margin-top:2px}
+.blocks{list-style:none;margin:0;padding:0}
+.blocks li+li{border-top:1px solid var(--line)}
+.blk{appearance:none;border:0;background:none;width:100%;text-align:left;display:flex;align-items:flex-start;gap:12px;padding:10px 6px;cursor:pointer;border-radius:9px}
+.blk:hover{background:var(--surface-2)}
+.blk .chip{min-width:74px;justify-content:center;margin-top:1px}
+.blk .b-main{flex:1;min-width:0}
+.blk .b-range{font-weight:600;font-size:14px;display:block}
+.blk .b-sub{font-size:12.5px;color:var(--muted);margin-top:1px;display:block}
+.blk.done{opacity:.5}
+.none{font-size:13.5px;color:var(--muted);margin:4px 0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);padding:0;width:min(580px,calc(100vw - 28px));box-shadow:var(--shadow-lg)}
+dialog::backdrop{background:var(--scrim)}
+.dlg{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dlg h3{margin:0;font-size:18px;font-weight:700}
+.steps{margin:0;padding-left:20px;color:var(--muted);font-size:13.5px;display:flex;flex-direction:column;gap:3px}
+.dlg textarea{width:100%;min-height:130px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--bg);font-family:var(--f-mono);font-size:12.5px;line-height:1.55}
+.dlg textarea.prose{font-family:var(--f-ui);font-size:14px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.field input[type="date"],.field input[type="text"]{height:40px;border:1px solid var(--line);border-radius:9px;padding:0 11px;background:var(--bg)}
+.help{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+.preview{font-size:14px;display:flex;flex-direction:column;gap:8px}
+.preview .row{display:flex;flex-wrap:wrap;gap:6px}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:4px;flex-wrap:wrap}
+.tab-bar{display:flex;background:var(--surface-2);border-radius:10px;padding:3px;gap:3px}
+.tab-bar button{flex:1;border:0;background:none;color:var(--muted);font-weight:600;font-size:13px;padding:7px 10px;border-radius:8px;cursor:pointer}
+.tab-bar button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.toggle-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:13.5px}
+.toggle-row label{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:500}
+.share-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.share-cards{grid-template-columns:1fr}}
+.share-opt{border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.share-opt:hover{border-color:var(--line-strong)}
+.share-opt b{font-size:14px}
+.share-opt span{font-size:12.5px;color:var(--muted)}
+.link-copy-row{display:flex;gap:6px}
+.link-copy-row input{flex:1;min-width:0;height:40px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:var(--bg);font-family:var(--f-mono);font-size:13px}
+@media (max-width:560px){
+  .wrap{gap:12px}
+  .brand h1{font-size:20px}
+  .hero-card{padding:15px 16px}
+  .nx-title{font-size:18px}
+  .nx-count{text-align:left}
+  .hero-top{flex-direction:column;gap:10px}
+  .cal{padding:14px 6px 12px}
+  .cal-head{padding:0 6px 12px}
+  .cyc h2{font-size:16px}
+  .actions{width:100%}
+  .eb-actions{margin-left:0;width:100%}
+  .num{font-size:13px;height:30px;line-height:1.25;padding:3px 5px 0;display:flex;flex-direction:column;align-items:center}
+  .num small{margin:0;line-height:1;font-size:9px}
+  .cell.today .num{border-radius:8px}
+  .cell{padding:4px 0 6px;gap:4px}
+  .bar{height:28px;margin:0 2px;border-radius:7px;font-size:12px}
+  .bar .ic{display:none}
+  .dots{top:4px;right:4px}
+  .detail{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= FAMILY VIEW (default, read-only) ================= -->
+<div class="wrap fam" id="famView">
+  <div class="owner-bar" id="ownerBar" hidden>
+    <span data-t="fam.ownerBar">นี่คือหน้าที่ครอบครัวเห็น</span>
+    <button type="button" class="btn sm" id="backToEditBtn" data-t="fam.backToEdit">กลับไปแก้ตาราง</button>
+  </div>
+
+  <header class="fm-head">
+    <div>
+      <h1 data-t="fam.title">ภูมิทำงานวันไหน</h1>
+      <p class="fm-live"><span class="live-pill" id="livePill"><span class="live-dot"></span><span id="liveText">อัปเดตสด</span></span><span id="famUpdated"></span></p>
+    </div>
+    <div class="fm-tools">
+      <button type="button" class="icon-btn" id="famThemeBtn" data-t-aria="themeBtn" aria-label="สลับสีพื้นหลัง"></button>
+      <div class="seg" role="group" aria-label="Language">
+        <button type="button" data-lang="th" aria-pressed="true">ไทย</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="card fm-today" id="famToday" aria-live="polite"></section>
+
+  <details class="card fm-fold fm-cal" id="fold-cal" open>
+    <summary><span data-t="fam.calTitle">ปฏิทิน</span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div class="fm-cal-head">
+      <button type="button" class="icon-btn" id="famPrev" data-t-aria="fam.prevMonth" aria-label="เดือนก่อน">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="fm-month">
+        <h2 id="famMonthTitle"></h2>
+        <button type="button" class="fm-thismonth" id="famThisMonth" data-t="fam.thisMonth" hidden>กลับมาเดือนนี้</button>
+      </div>
+      <button type="button" class="icon-btn" id="famNextM" data-t-aria="fam.nextMonth" aria-label="เดือนถัดไป">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="fm-dow" id="famDow"></div>
+    <div class="fm-stage"><div class="fm-grid" id="famGrid"></div></div>
+    <p class="fm-swipe" data-t="fam.swipeHint">ปัดซ้าย-ขวาเพื่อเปลี่ยนเดือน</p>
+    <div class="fm-legend" id="famLegend"></div>
+    <div class="fm-detail" id="famDetail" hidden></div>
+  </details>
+
+  <section class="card fm-next" id="famNext"></section>
+
+  <details class="card fm-fold fm-week" id="fold-week" open>
+    <summary><span data-t="fam.weekTitle">7 วันข้างหน้า</span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </summary>
+    <div id="famWeek"></div>
+  </details>
+
+  <footer class="fm-foot">
+    <span id="famFoot"></span>
+    <button type="button" class="linkish" id="ownerLoginLink" data-t="fam.ownerLink">ภูมิเข้าสู่ระบบ</button>
+  </footer>
+</div>
+
+<!-- ================= SIGN-IN (owner only, #me) ================= -->
+<div class="wrap fam" id="loginView" hidden>
+  <section class="card login">
+    <h2 data-t="login.title">เข้าสู่ระบบเพื่อแก้ตาราง</h2>
+    <p id="loginText" data-t="login.text">หน้านี้สำหรับภูมิเท่านั้น ครอบครัวไม่ต้องเข้าสู่ระบบ</p>
+    <button type="button" class="btn primary lg" id="googleSignInBtn" disabled>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="currentColor"/><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="currentColor" opacity=".8"/><path d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14z" fill="currentColor" opacity=".6"/><path d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.4 3-4.1 5.6-4.1z" fill="currentColor" opacity=".9"/></svg>
+      <span data-t="login.google">เข้าสู่ระบบด้วย Google</span>
+    </button>
+    <p id="loginMsg" hidden></p>
+    <div id="notOwnerBox" hidden>
+      <p data-t="login.notOwner">บัญชีนี้แก้ตารางไม่ได้</p>
+      <p><span data-t="login.uidLabel">รหัสบัญชี (UID):</span> <code id="myUid"></code></p>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button type="button" class="btn sm" id="copyUidBtn" data-t="login.copyUid">คัดลอก UID</button>
+        <button type="button" class="btn sm" id="signOutBtn2" data-t="signOut">ออกจากระบบ</button>
+      </div>
+    </div>
+    <button type="button" class="linkish" id="loginBackBtn" data-t="login.back">กลับไปหน้าตาราง</button>
+  </section>
+</div>
+
+<!-- ================= OWNER VIEW (signed in as Poom) ================= -->
+<div class="wrap" id="ownerView" hidden>
+  <header class="top">
+    <div class="brand">
+      <h1 data-t="title">ตารางกะของภูมิ</h1>
+      <p><span data-t="who">Poom Panusatid · Tier 1 · MFEC CSOC</span><span class="sync" id="syncPill"><span class="dot"></span><span id="syncText"></span></span></p>
+    </div>
+    <div class="top-right">
+      <button type="button" class="btn green" id="shareBtn">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-t="shareFamily">ส่งให้ครอบครัว</span>
+      </button>
+      <button type="button" class="btn" id="famPreviewBtn" data-t="famPreview">ดูหน้าครอบครัว</button>
+      <button type="button" class="icon-btn" id="themeBtn" data-t-aria="themeBtn" aria-label="สลับสีพื้นหลัง"></button>
+      <div class="seg" role="group" aria-label="Language">
+        <button type="button" data-lang="th" aria-pressed="true">ไทย</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="btn sm" id="signOutBtn" data-t="signOut">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <section class="hero-grid">
+    <button type="button" class="card hero-card" id="nextCard" aria-live="polite"></button>
+    <button type="button" class="card hero-card free-card" id="freeCard" aria-live="polite"></button>
+  </section>
+
+  <div class="layout">
+    <section class="card cal" aria-labelledby="cycleTitle">
+      <div class="cal-head">
+        <div class="cyc">
+          <button type="button" class="icon-btn" id="prevCyc" data-t-aria="prev" aria-label="รอบก่อน">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div>
+            <div class="eyebrow" data-t="cycle">รอบตารางกะ (26 ถึง 25)</div>
+            <h2 id="cycleTitle">&nbsp;</h2>
+          </div>
+          <button type="button" class="icon-btn" id="nextCyc" data-t-aria="nextC" aria-label="รอบถัดไป">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="freeModeBtn" aria-pressed="false" data-t="highlightOff">แสดงวันว่าง</button>
+          <button type="button" class="btn" id="todayBtn" data-t="today">วันนี้</button>
+          <button type="button" class="btn primary" id="editBtn">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            <span data-t="edit">แก้กะ</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="edit-bar" id="editBar" hidden>
+        <div class="seg" id="brush" role="group"></div>
+        <span class="hint" data-t="brushHint"></span>
+        <div class="eb-actions">
+          <button type="button" class="btn sm" id="undoBtn" title="Ctrl+Z" data-t="undo">ย้อนกลับ</button>
+          <button type="button" class="btn sm" id="importBtn" data-t="import">วางจาก Excel</button>
+          <button type="button" class="btn sm danger" id="clearCycBtn" data-t="clearCycle">ลบกะทั้งรอบ</button>
+          <button type="button" class="btn sm primary" id="doneBtn" data-t="done">เสร็จ</button>
+        </div>
+      </div>
+
+      <p class="cal-empty" id="calEmpty" hidden></p>
+      <div class="dow" id="dow"></div>
+      <div class="grid" id="grid"></div>
+      <div class="cal-foot">
+        <div class="legend" id="legend"></div>
+        <div class="meta" id="meta"></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card detail" id="detail" aria-live="polite"></section>
+
+      <details class="card more" id="d-free" open>
+        <summary>
+          <span data-t="freeListTitle">วันว่างในรอบนี้</span>
+          <span class="hint" id="freeHint"></span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="panel"><ul class="blocks" id="freeList"></ul></div>
+      </details>
+
+      <details class="card more" id="d-sum">
+        <summary>
+          <span data-t="summary">สรุปรอบนี้</span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="panel"><div class="stats" id="stats"></div></div>
+      </details>
+
+      <details class="card more" id="d-blk">
+        <summary>
+          <span data-t="blocks">ช่วงทำงานในรอบนี้</span>
+          <span class="hint" id="blkHint"></span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="panel"><ul class="blocks" id="blocks"></ul></div>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<!-- Share dialog -->
+<dialog id="shareDlg" aria-labelledby="shareTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h3 id="shareTitle" data-t="share.title">ส่งตารางให้ครอบครัว</h3>
+      <button type="button" class="icon-btn" id="shareCloseX" aria-label="Close">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="tab-bar" role="tablist">
+      <button type="button" role="tab" data-share-tab="link" aria-selected="true" data-t="share.tabLink">ลิงก์เว็บ</button>
+      <button type="button" role="tab" data-share-tab="msg" aria-selected="false" data-t="share.tabMsg">ข้อความ LINE</button>
+      <button type="button" role="tab" data-share-tab="cal" aria-selected="false" data-t="share.tabCal">ไฟล์ปฏิทิน</button>
+    </div>
+
+    <div id="sharePanelLink">
+      <p class="help" data-t="share.linkDesc" style="margin-bottom:10px"></p>
+      <div class="link-copy-row">
+        <input type="text" id="familyUrl" readonly aria-label="Family link">
+        <button type="button" class="btn primary sm" id="copyFamilyUrlBtn" data-t="share.copyLink">คัดลอก</button>
+      </div>
+      <p class="help" style="margin-top:12px" data-t="share.inviteLabel">ข้อความชวนพ่อแม่ (พร้อมวิธีเพิ่มไว้หน้าจอโฮม)</p>
+      <textarea id="inviteText" class="prose" readonly aria-label="Invite message"></textarea>
+      <div class="dlg-actions"><button type="button" class="btn sm" id="copyInviteBtn" data-t="share.copyMsg">คัดลอกข้อความ</button></div>
+    </div>
+
+    <div id="sharePanelMsg" hidden>
+      <div class="toggle-row" style="margin-bottom:10px">
+        <label for="msgFreeOnly"><input type="checkbox" id="msgFreeOnly" checked> <span data-t="share.freeOnlyLabel">ส่งเฉพาะวันว่าง</span></label>
+      </div>
+      <textarea id="shareMsgText" class="prose" readonly aria-label="Message"></textarea>
+      <div class="dlg-actions" style="margin-top:10px">
+        <button type="button" class="btn primary" id="copyMsgBtn" data-t="share.copyMsg">คัดลอกข้อความ</button>
+      </div>
+    </div>
+
+    <div id="sharePanelCal" hidden>
+      <p class="help" data-t="share.calDesc" style="margin-bottom:12px"></p>
+      <div class="share-cards">
+        <button type="button" class="share-opt" id="dlIcsFreeBtn"><b data-t="share.icsFree"></b><span data-t="share.icsFreeSub"></span></button>
+        <button type="button" class="share-opt" id="dlIcsShiftBtn"><b data-t="share.icsShift"></b><span data-t="share.icsShiftSub"></span></button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Import dialog -->
+<dialog id="impDlg" aria-labelledby="impTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h3 id="impTitle" data-t="imp.title">วางตารางจาก Excel</h3>
+      <button type="button" class="icon-btn" id="impCloseX" aria-label="Close">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <ol class="steps"><li data-t="imp.s1"></li><li data-t="imp.s2"></li></ol>
+    <textarea id="impText" spellcheck="false" aria-labelledby="impTitle"></textarea>
+    <div class="field" id="impDateRow" hidden>
+      <label for="impDate" data-t="imp.firstDate">วันที่ของช่องแรก</label>
+      <input type="date" id="impDate">
+      <p class="help" data-t="imp.firstDateHelp"></p>
+    </div>
+    <div class="preview" id="impPreview"></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="impCancel" data-t="imp.cancel">ยกเลิก</button>
+      <button type="button" class="btn primary" id="impApply" data-t="imp.apply" disabled>ใส่ลงตาราง</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Confirm clear dialog -->
+<dialog id="confirmDlg" aria-labelledby="confirmTitle">
+  <div class="dlg">
+    <h3 id="confirmTitle" data-t="confirmClearTitle">ลบกะทั้งหมดในรอบนี้?</h3>
+    <p class="help" id="confirmDesc"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="confirmCancel" data-t="imp.cancel">ยกเลิก</button>
+      <button type="button" class="btn danger" id="confirmOk" data-t="clearCycle">ลบกะทั้งรอบ</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= SETTINGS (edit these) ================= */
+var DB_URL = "https://poom-roster-default-rtdb.asia-southeast1.firebasedatabase.app";
+var ROOM_ID = "poom-2z9gasrwuw";   /* Firebase path rosters/<ROOM_ID> (created 2026-12-09 from data/roster.json) */
+var OWNER_UID = "IUuIMSdpz7QuHWXCFBAvXEQaC6u1";   /* Poom's Firebase Auth UID: only this account sees edit controls (Rules enforce the real lock) */
+var FIREBASE_CONFIG = {      /* Firebase console > Project settings > Your apps > Web app */
+  apiKey: "AIzaSyB9MHQt113tZwX_ZFn8-51oGZlkvQScrfY",   /* public client key, not a secret: access is controlled by Rules */
+  authDomain: "poom-roster.firebaseapp.com",
+  databaseURL: DB_URL,
+  projectId: "poom-roster",
+  appId: "1:817756503035:web:98989d10c001418389a95e"
+};
+var SDK_VER = "10.12.2";
+var SITE_URL = "https://poompnst-dotcom.github.io/phum-shift/";
+
+/* ================= constants ================= */
+var H = 36e5, DAY = 864e5, TZ = 7 * H;
+var START_H = {D: 7, N: 19};
+var VALID_CODES = {D: true, N: true, L: true, O: true};
+var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+var ROOM_RE = /^[A-Za-z0-9_-]{4,40}$/;
+var OWNER = "Poom Panusatid";
+var CACHE_KEY = "poom.roster.cache.v3";
+var OLD_KEY = "poom.roster.v2";
+var OWNER_FLAG = "poom.owner";
+var NOTE_MAX = 120;
+
+var I18N = {
+  th: {
+    themeBtn: "สลับสีพื้นหลัง สว่าง/มืด",
+    fam: {
+      title: "ภูมิทำงานวันไหน",
+      updated: function(s){ return "แก้ล่าสุด " + s; },
+      live: "อัปเดตสด", liveOff: "ออฟไลน์",
+      loading: "กำลังโหลด…",
+      offline: "ไม่มีเน็ต กำลังแสดงตารางที่โหลดไว้ครั้งก่อน",
+      noData: "โหลดไม่ได้ ลองเปิดใหม่อีกครั้ง",
+      today: "วันนี้",
+      tomorrow: "พรุ่งนี้",
+      st: {
+        D: {t: "ไปทำงาน", s: "7 โมงเช้า ถึง 1 ทุ่ม", short: "ทำงาน"},
+        N: {t: "ไปทำงานกะดึก", s: "1 ทุ่ม ถึง 7 โมงเช้าวันรุ่งขึ้น", short: "ทำงาน"},
+        F: {t: "ว่างทั้งวัน", s: "ไม่ต้องไปทำงาน", short: "ว่าง"},
+        L: {t: "ลาหยุด ว่างทั้งวัน", s: "ไม่ต้องไปทำงาน", short: "ว่าง"},
+        A: {t: "ว่างตอนเย็น", s: "เลิกกะดึก 7 โมงเช้า ช่วงเช้าถึงบ่ายนอนพัก", short: "ว่างเย็น"},
+        U: {t: "ยังไม่มีตาราง", s: "ภูมิยังไม่ได้ใส่วันนี้", short: ""}
+      },
+      nowAtWork: function(d){ return "ตอนนี้อยู่ที่ทำงาน อีก " + d + " เลิก"; },
+      nowLastNight: "ตอนนี้ยังอยู่กะดึกของเมื่อคืน เลิก 7 โมงเช้า",
+      nowBefore: function(d){ return "อีก " + d + " เข้างาน"; },
+      nowDone: "เลิกงานแล้ว",
+      freeTomorrow: "พรุ่งนี้ก็ว่าง",
+      freeUntil: function(s){ return "ว่างยาวถึง" + s; },
+      nextFreeLabel: "ว่างทั้งวันครั้งหน้า",
+      nextFreeAfterLabel: "ว่างทั้งวันครั้งถัดไป",
+      inDays: function(n){ return n === 1 ? "พรุ่งนี้" : "อีก " + n + " วัน"; },
+      streak: function(n, end){ return "ว่าง " + n + " วันติด ถึง " + end; },
+      noNextFree: "ยังไม่มีในตาราง",
+      weekTitle: "7 วันข้างหน้า",
+      bubbleIn: "อีก", bubbleDays: "วัน",
+      calTitle: "ปฏิทิน", thisMonth: "กลับมาเดือนนี้", swipeHint: "ปัดซ้าย-ขวาเพื่อเปลี่ยนเดือน",
+      prevMonth: "เดือนก่อน", nextMonth: "เดือนถัดไป",
+      legend: {F: "ว่างทั้งวัน", A: "ว่างตอนเย็น (เช้านอนพักหลังกะดึก)", W: "ไปทำงาน", N: "มีโน้ต แตะเพื่ออ่าน"},
+      noteLabel: "โน้ตจากภูมิ",
+      foot: function(s){ return s ? "มีตารางถึง " + s : ""; },
+      ownerLink: "ภูมิเข้าสู่ระบบ",
+      ownerBar: "นี่คือหน้าที่ครอบครัวเห็น",
+      backToEdit: "กลับไปแก้ตาราง",
+      changed: "ตารางเพิ่งอัปเดต"
+    },
+    login: {
+      title: "เข้าสู่ระบบเพื่อแก้ตาราง",
+      text: "หน้านี้สำหรับภูมิเท่านั้น ครอบครัวไม่ต้องเข้าสู่ระบบ",
+      google: "เข้าสู่ระบบด้วย Google",
+      notOwner: "บัญชีนี้แก้ตารางไม่ได้ ถ้าเป็นบัญชีของภูมิ ให้เอา UID ด้านล่างไปใส่ใน Firebase Rules และในโค้ด",
+      uidLabel: "รหัสบัญชี (UID):",
+      copyUid: "คัดลอก UID",
+      back: "กลับไปหน้าตาราง",
+      notReady: "ยังไม่ได้ตั้งค่า Firebase ในโค้ด (apiKey ว่างอยู่)",
+      failed: "เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง",
+      loading: "กำลังเตรียมหน้าเข้าสู่ระบบ…"
+    },
+    signOut: "ออกจากระบบ",
+    famPreview: "ดูหน้าครอบครัว",
+    title: "ตารางกะของภูมิ", who: "Poom Panusatid · Tier 1 · MFEC CSOC",
+    shareFamily: "ส่งให้ครอบครัว",
+    sync: {ok: "บันทึกขึ้นเว็บแล้ว", saving: "กำลังบันทึก…", loading: "กำลังโหลด…", err: "บันทึกไม่สำเร็จ แตะเพื่อลองใหม่", denied: "ไม่มีสิทธิ์บันทึก ลองออกแล้วเข้าสู่ระบบใหม่", offline: "ออฟไลน์อยู่"},
+    nextShift: "กะถัดไป", onShift: "กำลังทำงาน", untilStart: "ก่อนเข้างาน", untilEnd: "ก่อนเลิกงาน",
+    noUpcoming: "ยังไม่มีกะที่จะถึง", noUpcomingSub: "กดแก้กะ หรือวางจาก Excel เพื่อเพิ่มรอบถัดไป",
+    nextFreeEyebrow: "วันว่างทั้งวันถัดไป", freeNowEyebrow: "วันนี้ว่าง",
+    freeStreak: function(n){ return n > 1 ? "ว่างติดกัน " + n + " วัน" : "ว่าง 1 วัน"; },
+    untilFree: "ก่อนถึงวันว่าง", freeTodaySub: "วันนี้ไม่มีกะ",
+    fullFreeTag: "ว่างทั้งวัน", recoveryTag: "เลิกกะดึก 07:00",
+    highlightOff: "แสดงวันว่าง",
+    cycle: "รอบตารางกะ (26 ถึง 25)", prev: "รอบก่อน", nextC: "รอบถัดไป", today: "วันนี้",
+    edit: "แก้กะ", done: "เสร็จ", undo: "ย้อนกลับ", import: "วางจาก Excel", clearCycle: "ลบกะทั้งรอบ",
+    brushHint: "เลือกกะ แล้วแตะหรือลากผ่านวันที่ แตะซ้ำเพื่อลบ",
+    name: {D: "Day", N: "Night", L: "ลา", O: "หยุด"},
+    long: {D: "กะ Day", N: "กะ Night", L: "วันลา", O: "วันหยุด"},
+    code: {D: "D", N: "N", L: "ลา", O: ""},
+    freeShort: "ว่าง", recShort: "ออก07",
+    tz: "เวลาไทย", updated: "แก้ล่าสุด",
+    selected: "วันที่เลือก", starts: "เข้างาน", ends: "เลิกงาน", length: "ระยะเวลา", lengthVal: "12 ชม. + ส่งกะ 1 ชม.",
+    restBefore: "พักก่อนกะนี้", restAfter: "พักหลังกะนี้", lowRest: "พักไม่ถึง 12 ชม.", nextAfter: "กะถัดไป",
+    inRow: function(i, n){ return "กะที่ " + i + " จาก " + n + " กะติดกัน"; },
+    endsMorning: "เลิกกะ Night 07:00 เช้านี้ ช่วงเช้าถึงบ่ายต้นๆ นอนพัก ว่างช่วงเย็น",
+    fullFreeNote: "ว่างทั้งวัน",
+    startsIn: function(d){ return "เริ่มในอีก " + d; }, inProgress: function(d){ return "กำลังทำงาน เหลืออีก " + d; }, completed: "จบกะแล้ว",
+    noteLabel: "โน้ตของวันที่เลือก (ครอบครัวเห็นด้วย)", notePh: "เช่น ไปเชียงใหม่, กลับบ้าน", noteSave: "บันทึก", noteSaved: "บันทึกโน้ตแล้ว",
+    noteDel: "ลบโน้ต", noteDeleted: "ลบโน้ตแล้ว", noteHelp: "แก้ข้อความแล้วกดบันทึก ถ้าจะย้ายไปวันอื่น ให้ลบที่นี่แล้วไปพิมพ์ในวันใหม่",
+    freeListTitle: "วันว่างในรอบนี้", freeNone: "รอบนี้ไม่มีวันว่าง", firstDayPostN: "วันแรกเลิกกะดึก",
+    summary: "สรุปรอบนี้", blocks: "ช่วงทำงานในรอบนี้",
+    sDay: "กะ Day", sNight: "กะ Night", sTotal: "รวมกะ", sHours: "ชั่วโมงทำงาน", sOff: "วันหยุด", sWeekend: "กะเสาร์-อาทิตย์", sLeave: function(n){ return "ลา " + n + " วัน"; },
+    shiftsN: function(n){ return n + " กะ"; }, daysN: function(n){ return n + " วัน"; },
+    endsAt: "เลิก", restL: function(d){ return "พัก " + d + " ก่อนช่วงถัดไป"; }, blocksN: function(n){ return n + " ช่วง"; },
+    noBlocks: "รอบนี้ไม่มีกะ",
+    emptyEdit: "รอบนี้ยังไม่มีกะ กดแก้กะเพื่อใส่ หรือวางจาก Excel",
+    copied: "คัดลอกแล้ว", dlDone: "ดาวน์โหลดไฟล์ปฏิทินแล้ว", undone: "ย้อนกลับแล้ว", cleared: "ลบกะในรอบนี้แล้ว",
+    confirmClearTitle: "ลบกะทั้งหมดในรอบนี้?",
+    confirmClearDesc: function(r){ return "ทุกวันในช่วง " + r + " จะกลายเป็นวันหยุด กดย้อนกลับได้ทันทีถ้ากดผิด"; },
+    signedOut: "ออกจากระบบแล้ว",
+    share: {
+      title: "ส่งตารางให้ครอบครัว",
+      tabLink: "ลิงก์เว็บ", tabMsg: "ข้อความ LINE", tabCal: "ไฟล์ปฏิทิน",
+      linkDesc: "ลิงก์นี้ใช้ได้ตลอด ภูมิแก้ตารางเมื่อไร หน้าของพ่อแม่เปลี่ยนตามเอง ไม่ต้องส่งลิงก์ใหม่ ไม่ต้องเข้าสู่ระบบ",
+      inviteLabel: "ข้อความชวนพ่อแม่ (มีวิธีเพิ่มไว้หน้าจอโฮม)",
+      freeOnlyLabel: "ส่งเฉพาะวันว่าง",
+      copyMsg: "คัดลอกข้อความ", copyLink: "คัดลอก",
+      calDesc: "ไฟล์ .ics สำหรับเพิ่มลง Google Calendar หรือปฏิทิน iPhone เป็นข้อมูลของรอบที่เปิดอยู่ ไม่อัปเดตเอง",
+      icsFree: "เฉพาะวันว่างของภูมิ", icsFreeSub: "ให้ครอบครัวเห็นเฉพาะวันว่างในปฏิทิน",
+      icsShift: "กะทั้งหมด", icsShiftSub: "ทุกกะ Day/Night พร้อมเตือนก่อนเข้ากะ 1 ชม."
+    },
+    invite: function(url){ return "ตารางทำงานของภูมิ เปิดดูได้ที่ลิงก์นี้เลย\n" + url + "\n\nจะเห็นว่าวันนี้ภูมิทำงานไหม และวันไหนว่าง ภูมิแก้ตารางเมื่อไร หน้านี้เปลี่ยนตามเอง\n\nอยากให้เป็นไอคอนบนมือถือ\niPhone: เปิดลิงก์ใน Safari > กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น) > เพิ่มไปยังหน้าจอโฮม\nAndroid: เปิดใน Chrome > กดจุดสามจุดมุมขวาบน > เพิ่มลงในหน้าจอหลัก"; },
+    msgHeaderFree: function(r){ return "วันว่างของภูมิ (" + r + ")"; },
+    msgFullFree: "ว่างทั้งวัน", msgAfterNight: "ว่างบ่าย (เลิกกะดึก 7 โมงเช้า)",
+    msgHeaderAll: function(r){ return "ตารางกะของภูมิ รอบ " + r + " (เวลาไทย)"; },
+    textTotal: function(d, n, t, h){ return "รวม Day " + d + " · Night " + n + " · " + t + " กะ (" + h + " ชม.)"; },
+    icsCal: "ตารางกะภูมิ", icsCalFree: "วันว่างของภูมิ",
+    icsFreeTitle: "ภูมิว่างทั้งวัน", icsAfterTitle: "ภูมิว่างบ่าย (เลิกกะดึก 07:00)",
+    imp: {
+      title: "วางตารางจาก Excel", s1: "ใน Excel กดสามเหลี่ยมเล็กมุมซ้ายบนของตาราง (เลือกทั้งชีต) แล้วกด Ctrl+C",
+      s2: "คลิกในช่องด้านล่าง แล้วกด Ctrl+V เว็บจะหาแถวของภูมิให้เอง", ph: "คลิกตรงนี้ แล้วกด Ctrl+V",
+      who: function(s){ return "ใช้แถว: " + s; },
+      firstDate: "วันที่ของช่องแรก", firstDateHelp: "ข้อมูลที่วางไม่มีวันที่ จะอ่านทีละช่องโดยเริ่มจากวันที่นี้",
+      found: function(n, r){ return "เจอ " + n + " วัน · " + r; }, blank: "ช่องว่างในรอบเดียวกันจะกลายเป็นวันหยุด",
+      none: "ยังไม่เจอกะ ลองคัดลอกแถววันที่มาพร้อมแถวของภูมิ", cancel: "ยกเลิก", apply: "ใส่ลงตาราง",
+      done: function(n){ return "ใส่แล้ว " + n + " วัน"; }
+    },
+    wdS: ["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."], wdL: ["วันอาทิตย์","วันจันทร์","วันอังคาร","วันพุธ","วันพฤหัสบดี","วันศุกร์","วันเสาร์"],
+    monS: ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."],
+    monL: ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"],
+    dow: ["จ","อ","พ","พฤ","ศ","ส","อา"],
+    year: function(y){ return y + 543; },
+    fLongDate: function(p, L){ return p.d + " " + L.monL[p.m] + " " + p.y; },
+    fLong: function(p, L){ return L.wdL[p.w] + "ที่ " + p.d + " " + L.monL[p.m] + " " + p.y; },
+    fFam: function(p, L){ return L.wdL[p.w] + "ที่ " + p.d + " " + L.monL[p.m]; },
+    dur: function(d, h, m){ return d ? d + " วัน" + (h ? " " + h + " ชม." : "") : (h ? h + " ชม." + (m ? " " + m + " นาที" : "") : m + " นาที"); }
+  },
+  en: {
+    themeBtn: "Switch light/dark",
+    fam: {
+      title: "When is Poom working?",
+      updated: function(s){ return "Last change " + s; },
+      live: "Live", liveOff: "Offline",
+      loading: "Loading…",
+      offline: "No internet. Showing the last saved roster.",
+      noData: "Couldn't load. Please try again.",
+      today: "Today",
+      tomorrow: "Tomorrow",
+      st: {
+        D: {t: "At work", s: "7 am to 7 pm", short: "Work"},
+        N: {t: "Night shift", s: "7 pm to 7 am next morning", short: "Work"},
+        F: {t: "Free all day", s: "No work", short: "Free"},
+        L: {t: "Day off, free all day", s: "No work", short: "Free"},
+        A: {t: "Free in the evening", s: "Night shift ends 7 am, sleeps until the afternoon", short: "Eve"},
+        U: {t: "No roster yet", s: "Not added yet", short: ""}
+      },
+      nowAtWork: function(d){ return "At work now, off in " + d; },
+      nowLastNight: "Still on last night's shift, off at 7 am",
+      nowBefore: function(d){ return "Starts work in " + d; },
+      nowDone: "Done with work",
+      freeTomorrow: "Free tomorrow too",
+      freeUntil: function(s){ return "Free until " + s; },
+      nextFreeLabel: "Next full day off",
+      nextFreeAfterLabel: "Next full day off",
+      inDays: function(n){ return n === 1 ? "Tomorrow" : "In " + n + " days"; },
+      streak: function(n, end){ return n + " days off, until " + end; },
+      noNextFree: "Not in the roster yet",
+      weekTitle: "Next 7 days",
+      bubbleIn: "in", bubbleDays: "days",
+      calTitle: "Calendar", thisMonth: "Back to this month", swipeHint: "Swipe left or right to change month",
+      prevMonth: "Previous month", nextMonth: "Next month",
+      legend: {F: "Free all day", A: "Free in the evening (sleeps after night shift)", W: "At work", N: "Has a note, tap to read"},
+      noteLabel: "Note from Poom",
+      foot: function(s){ return s ? "Roster goes up to " + s : ""; },
+      ownerLink: "Poom sign in",
+      ownerBar: "This is what family sees",
+      backToEdit: "Back to editing",
+      changed: "Roster just updated"
+    },
+    login: {
+      title: "Sign in to edit",
+      text: "This page is for Poom only. Family doesn't need to sign in.",
+      google: "Sign in with Google",
+      notOwner: "This account can't edit. If it is Poom's account, put the UID below into the Firebase Rules and the code.",
+      uidLabel: "Account UID:",
+      copyUid: "Copy UID",
+      back: "Back to the roster",
+      notReady: "Firebase isn't set up in the code yet (apiKey is empty)",
+      failed: "Sign-in failed. Please try again.",
+      loading: "Getting sign-in ready…"
+    },
+    signOut: "Sign out",
+    famPreview: "Family view",
+    title: "Poom's Shift Roster", who: "Poom Panusatid · Tier 1 · MFEC CSOC",
+    shareFamily: "Send to family",
+    sync: {ok: "Saved online", saving: "Saving…", loading: "Loading…", err: "Couldn't save. Tap to retry", denied: "No permission to save. Sign out and in again", offline: "Offline"},
+    nextShift: "Next shift", onShift: "On shift now", untilStart: "until it starts", untilEnd: "until it ends",
+    noUpcoming: "No upcoming shifts", noUpcomingSub: "Tap Edit or paste from Excel to add the next cycle.",
+    nextFreeEyebrow: "Next full day off", freeNowEyebrow: "Free today",
+    freeStreak: function(n){ return n > 1 ? n + " days off in a row" : "1 full day off"; },
+    untilFree: "until the day off", freeTodaySub: "No shift today",
+    fullFreeTag: "Free all day", recoveryTag: "Off after night (07:00)",
+    highlightOff: "Show free days",
+    cycle: "Roster cycle (26th to 25th)", prev: "Previous cycle", nextC: "Next cycle", today: "Today",
+    edit: "Edit", done: "Done", undo: "Undo", import: "Paste from Excel", clearCycle: "Clear cycle",
+    brushHint: "Pick a shift, then tap or drag across days. Tap again to clear.",
+    name: {D: "Day", N: "Night", L: "Leave", O: "Off"},
+    long: {D: "Day shift", N: "Night shift", L: "Leave", O: "Day off"},
+    code: {D: "D", N: "N", L: "L", O: ""},
+    freeShort: "Free", recShort: "07:00",
+    tz: "Thailand time", updated: "Last edit",
+    selected: "Selected day", starts: "Starts", ends: "Ends", length: "Length", lengthVal: "12 h + 1 h handover",
+    restBefore: "Rest before", restAfter: "Rest after", lowRest: "Less than 12 h rest", nextAfter: "Next shift",
+    inRow: function(i, n){ return "Shift " + i + " of " + n + " in a row"; },
+    endsMorning: "Night shift ends at 07:00 this morning. Sleeping until early afternoon, free in the evening.",
+    fullFreeNote: "Free all day",
+    startsIn: function(d){ return "Starts in " + d; }, inProgress: function(d){ return "In progress, " + d + " left"; }, completed: "Finished",
+    noteLabel: "Note for the selected day (family can see it)", notePh: "e.g. Trip to Chiang Mai, visiting home", noteSave: "Save", noteSaved: "Note saved",
+    noteDel: "Delete note", noteDeleted: "Note deleted", noteHelp: "Edit the text and press Save. To move it to another day, delete it here and type it on the new day.",
+    freeListTitle: "Free days this cycle", freeNone: "No days off this cycle.", firstDayPostN: "1st day after night shift",
+    summary: "Cycle summary", blocks: "Work blocks this cycle",
+    sDay: "Day shifts", sNight: "Night shifts", sTotal: "Total shifts", sHours: "Hours on shift", sOff: "Days off", sWeekend: "Weekend shifts", sLeave: function(n){ return n + " leave"; },
+    shiftsN: function(n){ return n + (n > 1 ? " shifts" : " shift"); }, daysN: function(n){ return n + (n > 1 ? " days" : " day"); },
+    endsAt: "ends", restL: function(d){ return d + " rest before next"; }, blocksN: function(n){ return n + (n > 1 ? " blocks" : " block"); },
+    noBlocks: "No shifts this cycle.",
+    emptyEdit: "No shifts this cycle yet. Tap Edit, or paste from Excel.",
+    copied: "Copied", dlDone: "Calendar file downloaded", undone: "Undone", cleared: "Cycle cleared",
+    confirmClearTitle: "Clear every shift in this cycle?",
+    confirmClearDesc: function(r){ return "Every day in " + r + " becomes a day off. You can Undo right after."; },
+    signedOut: "Signed out",
+    share: {
+      title: "Send the roster to family",
+      tabLink: "Web link", tabMsg: "LINE message", tabCal: "Calendar file",
+      linkDesc: "This link always works. When Poom edits the roster, family sees the change on their own. No new link, no sign-in.",
+      inviteLabel: "Invite message for parents (with add-to-home-screen steps)",
+      freeOnlyLabel: "Free days only",
+      copyMsg: "Copy message", copyLink: "Copy",
+      calDesc: "An .ics file for Google Calendar or the iPhone calendar. It holds the cycle on screen and does not update.",
+      icsFree: "Poom's free days only", icsFreeSub: "Family sees only free days in their calendar",
+      icsShift: "All shifts", icsShiftSub: "Every Day/Night shift with a 1-hour reminder"
+    },
+    invite: function(url){ return "Poom's work roster. Open this link:\n" + url + "\n\nIt shows whether Poom works today and which days are free. It updates by itself when Poom changes it.\n\nTo keep it as an icon on your phone\niPhone: open in Safari > Share button > Add to Home Screen\nAndroid: open in Chrome > three dots at top right > Add to Home screen"; },
+    msgHeaderFree: function(r){ return "Poom's free days (" + r + ")"; },
+    msgFullFree: "Free all day", msgAfterNight: "Free PM (night shift ends 7 am)",
+    msgHeaderAll: function(r){ return "Shift roster, " + OWNER + "\nCycle " + r + " (Thailand time)"; },
+    textTotal: function(d, n, t, h){ return "Total: " + d + " Day · " + n + " Night · " + t + " shifts (" + h + " h)"; },
+    icsCal: "Poom Shift Roster", icsCalFree: "Poom Free Days",
+    icsFreeTitle: "Poom free all day", icsAfterTitle: "Poom free PM (after night shift)",
+    imp: {
+      title: "Paste from Excel", s1: "In Excel, click the small triangle at the top-left corner of the sheet (selects everything), then press Ctrl+C.",
+      s2: "Click the box below and press Ctrl+V. Poom's row is found automatically.", ph: "Click here, then press Ctrl+V",
+      who: function(s){ return "Row used: " + s; },
+      firstDate: "Date of the first cell", firstDateHelp: "No dates in the paste, so cells are read in order from this date.",
+      found: function(n, r){ return n + " days · " + r; }, blank: "Blank cells inside the same cycle become Off.",
+      none: "No shifts found. Copy the date row together with Poom's row.", cancel: "Cancel", apply: "Add to roster",
+      done: function(n){ return "Added " + n + " days"; }
+    },
+    wdS: ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], wdL: ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+    monS: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+    monL: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+    dow: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+    year: function(y){ return y; },
+    fLongDate: function(p, L){ return p.d + " " + L.monL[p.m] + " " + p.y; },
+    fLong: function(p, L){ return L.wdL[p.w] + ", " + p.d + " " + L.monL[p.m] + " " + p.y; },
+    fFam: function(p, L){ return L.wdL[p.w] + ", " + p.d + " " + L.monL[p.m]; },
+    dur: function(d, h, m){ return d ? d + "d" + (h ? " " + h + "h" : "") : (h ? h + "h" + (m ? " " + m + "m" : "") : m + "m"); }
+  }
+};
+
+var ICON = {
+  D: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M5.4 18.6l1.5-1.5M17.1 6.9l1.5-1.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>',
+  N: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z" fill="currentColor"/></svg>',
+  L: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  O: '',
+  F: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  A: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  U: '',
+  SUN: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  MOON: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
+};
+
+/* ================= state ================= */
+var S = {
+  days: {}, notes: {}, cycleStartDay: 26, updatedAt: null, hasData: false,
+  view: "family", isOwner: false, user: null, preview: false,
+  edit: false, freeMode: false, brush: "D",
+  cycle: null, sel: null,
+  undo: [], painting: false, stroke: null, strokeMode: null, lastPainted: null,
+  shareTab: "link",
+  fam: {month: null, sel: null},
+  net: {status: "loading", dirty: false, pushTimer: null, es: null, poll: null, pullTimer: null}
+};
+
+function safeGet(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+function safeSet(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
+function safeDel(k){ try { localStorage.removeItem(k); } catch (e) {} }
+
+var lang = safeGet("roster.lang");
+if (lang !== "en" && lang !== "th") lang = "th";
+var theme = document.documentElement.getAttribute("data-theme") || "light";
+
+function T(){ return I18N[lang]; }
+function $(s){ return document.querySelector(s); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+
+/* ================= data sanitizing & cache ================= */
+function sanitizeDays(raw){
+  var out = {};
+  if (!raw || typeof raw !== "object") return out;
+  Object.keys(raw).forEach(function(k){
+    if (DATE_RE.test(k) && VALID_CODES[raw[k]] && raw[k] !== "O") out[k] = raw[k];
+  });
+  return out;
+}
+function sanitizeNotes(raw){
+  var out = {};
+  if (!raw || typeof raw !== "object") return out;
+  Object.keys(raw).forEach(function(k){
+    if (DATE_RE.test(k) && typeof raw[k] === "string"){
+      var v = raw[k].trim().slice(0, NOTE_MAX);
+      if (v) out[k] = v;
+    }
+  });
+  return out;
+}
+function sanitizeCs(v){ return (+v >= 1 && +v <= 28) ? +v : 26; }
+function applyData(d){
+  S.days = sanitizeDays(d.days);
+  S.notes = sanitizeNotes(d.notes);
+  S.cycleStartDay = sanitizeCs(d.cycleStartDay);
+  S.updatedAt = typeof d.updatedAt === "string" ? d.updatedAt : null;
+  S.hasData = true;
+}
+function payload(){
+  return {days: sanitizeDays(S.days), notes: sanitizeNotes(S.notes), cycleStartDay: S.cycleStartDay, updatedAt: S.updatedAt || new Date().toISOString()};
+}
+function saveCache(){ safeSet(CACHE_KEY, JSON.stringify(payload())); }
+function loadCache(){
+  var raw = safeGet(CACHE_KEY);
+  if (!raw) return false;
+  try { var d = JSON.parse(raw); if (d && typeof d === "object"){ applyData(d); return true; } } catch (e) {}
+  return false;
+}
+
+/* ================= cloud: read (public) ================= */
+function endpoint(){ return ROOM_RE.test(ROOM_ID) ? DB_URL + "/rosters/" + encodeURIComponent(ROOM_ID) + ".json" : ""; }
+
+function setNet(st){ S.net.status = st; renderSync(); }
+
+function pull(notify){
+  var url = endpoint();
+  if (!url){ if (!S.hasData) setNet("offline"); return Promise.resolve(false); }
+  return fetch(url, {cache: "no-store"}).then(function(res){
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  }).then(function(data){
+    if (S.net.status !== "saving" && S.net.status !== "err") setNet("ok");
+    if (!data || typeof data !== "object") return true;
+    if (S.net.dirty || S.painting) return true;           /* don't overwrite edits that haven't been saved yet */
+    var remoteAt = typeof data.updatedAt === "string" ? data.updatedAt : null;
+    if (!S.hasData || remoteAt !== S.updatedAt){
+      var had = S.hasData;
+      applyData(data);
+      saveCache();
+      renderCurrent();
+      if (had && notify && S.view === "family") toast(T().fam.changed);
+    }
+    return true;
+  }).catch(function(){
+    if (S.net.status !== "saving") setNet("offline");
+    renderCurrent();
+    return false;
+  });
+}
+function schedulePull(){ clearTimeout(S.net.pullTimer); S.net.pullTimer = setTimeout(function(){ pull(true); }, 250); }
+
+function startLive(){
+  var url = endpoint();
+  if (!url) return;
+  if (window.EventSource && !S.net.es){
+    try {
+      var es = new EventSource(url);
+      es.addEventListener("put", schedulePull);
+      es.addEventListener("patch", schedulePull);
+      es.addEventListener("cancel", function(){ es.close(); S.net.es = null; });
+      S.net.es = es;
+    } catch (e) {}
+  }
+  clearInterval(S.net.poll);
+  S.net.poll = setInterval(function(){ if (!document.hidden) pull(true); }, 60000);
+}
+
+/* ================= cloud: write (owner only, needs sign-in) ================= */
+var fbAuth = null, authReady = null;
+function loadScript(src){
+  return new Promise(function(res, rej){
+    var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+  });
+}
+function initAuth(){
+  if (authReady) return authReady;
+  if (!FIREBASE_CONFIG.apiKey) return Promise.reject(new Error("no-config"));
+  var base = "https://www.gstatic.com/firebasejs/" + SDK_VER + "/";
+  authReady = loadScript(base + "firebase-app-compat.js").then(function(){
+    return loadScript(base + "firebase-auth-compat.js");
+  }).then(function(){
+    if (!window.firebase.apps.length) window.firebase.initializeApp(FIREBASE_CONFIG);
+    fbAuth = window.firebase.auth();
+    fbAuth.onAuthStateChanged(onUser);
+    return fbAuth;
+  });
+  authReady.catch(function(){ authReady = null; });
+  return authReady;
+}
+function onUser(user){
+  S.user = user || null;
+  S.isOwner = !!(user && (OWNER_UID ? user.uid === OWNER_UID : false));
+  if (S.isOwner){
+    safeSet(OWNER_FLAG, "1");
+    if (location.hash === "#me") history.replaceState(null, "", location.pathname + location.search);
+    showView("owner");
+    pull(false);
+  } else {
+    if (!user) safeDel(OWNER_FLAG);
+    if (location.hash === "#me" || (user && !S.isOwner)) showView("login");
+    else showView("family");
+  }
+}
+function signIn(){
+  if (!fbAuth){ toast(T().login.notReady); return; }
+  var provider = new window.firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({prompt: "select_account"});
+  fbAuth.signInWithPopup(provider).catch(function(err){
+    if (err && (err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request")) return;
+    var m = $("#loginMsg"); m.hidden = false; m.textContent = T().login.failed + (err && err.code ? " (" + err.code + ")" : "");
+  });
+}
+function signOut(){
+  safeDel(OWNER_FLAG);
+  S.isOwner = false; S.edit = false;
+  if (fbAuth) fbAuth.signOut();
+  history.replaceState(null, "", location.pathname + location.search);
+  showView("family");
+  toast(T().signedOut);
+}
+
+function scheduleSave(){
+  S.net.dirty = true;
+  setNet("saving");
+  clearTimeout(S.net.pushTimer);
+  S.net.pushTimer = setTimeout(push, 400);
+}
+function push(){
+  var url = endpoint();
+  if (!url || !S.isOwner || !fbAuth || !fbAuth.currentUser){ setNet("err"); return Promise.resolve(false); }
+  setNet("saving");
+  var body = JSON.stringify(payload());
+  return fbAuth.currentUser.getIdToken().then(function(tok){
+    return fetch(url + "?auth=" + encodeURIComponent(tok), {method: "PUT", headers: {"Content-Type": "application/json"}, body: body});
+  }).then(function(res){
+    if (res.status === 401 || res.status === 403){ S.net.denied = true; throw new Error("denied"); }
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    S.net.dirty = false; S.net.denied = false;
+    setNet("ok");
+    return true;
+  }).catch(function(){
+    setNet("err");
+    return false;
+  });
+}
+function saveLocal(){
+  S.updatedAt = new Date().toISOString();
+  saveCache();
+  if (S.isOwner) scheduleSave();
+}
+
+/* ================= dates ================= */
+function keyOf(t){ return new Date(t).toISOString().slice(0, 10); }
+function tOf(k){ return Date.parse(k + "T00:00:00Z"); }
+function todayKey(){ return keyOf(Date.now() + TZ); }
+function parts(t){ var d = new Date(t); return {y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay()}; }
+function val(k){ var v = S.days[k]; return VALID_CODES[v] ? v : "O"; }
+function isShift(c){ return c === "D" || c === "N"; }
+/* a day with no shift that comes right after a Night shift: sleeping in the morning */
+function isPostNightOff(k){ return !isShift(val(k)) && val(keyOf(tOf(k) - DAY)) === "N"; }
+function isFullFree(k){ return !isShift(val(k)) && !isPostNightOff(k); }
+function fShort(t){ var p = parts(t), L = T(); return L.wdS[p.w] + " " + p.d + " " + L.monS[p.m]; }
+function fDayName(t){ return T().wdL[parts(t).w]; }
+function fLongDate(t){ return T().fLongDate(parts(t), T()); }
+function fLong(t){ return T().fLong(parts(t), T()); }
+function fFam(t){ return T().fFam(parts(t), T()); }
+function fRange(a, b){
+  var A = parts(a), B = parts(b), L = T();
+  if (a === b) return A.d + " " + L.monS[A.m] + " " + A.y;
+  if (A.y !== B.y) return A.d + " " + L.monS[A.m] + " " + A.y + " - " + B.d + " " + L.monS[B.m] + " " + B.y;
+  if (A.m === B.m) return A.d + "-" + B.d + " " + L.monS[A.m] + " " + A.y;
+  return A.d + " " + L.monS[A.m] + " - " + B.d + " " + L.monS[B.m] + " " + B.y;
+}
+function fRangeShort(a, b){ return a === b ? fShort(a) : fShort(a) + " - " + fShort(b); }
+function clock(inst){ var d = new Date(inst + TZ); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
+function dayOfInst(inst){ return Math.floor((inst + TZ) / DAY) * DAY; }
+function fDT(inst){ return fShort(dayOfInst(inst)) + ", " + clock(inst); }
+function timeRange(c){ return c === "D" ? "07:00-19:00" : "19:00-07:00"; }
+function dur(ms){
+  var m = Math.max(0, Math.round(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+  return T().dur(d, h, m % 60);
+}
+function cycleOf(t){
+  var p = parts(t), cs = S.cycleStartDay;
+  var start = p.d >= cs ? Date.UTC(p.y, p.m, cs) : Date.UTC(p.y, p.m - 1, cs);
+  var sp = parts(start);
+  return {start: start, end: Date.UTC(sp.y, sp.m + 1, cs - 1)};
+}
+function shiftsAll(){
+  return Object.keys(S.days).filter(function(k){ return DATE_RE.test(k) && isShift(S.days[k]); }).sort().map(function(k){
+    var t = tOf(k), c = S.days[k], s = t + START_H[c] * H - TZ;
+    return {k: k, t: t, c: c, s: s, e: s + 12 * H};
+  });
+}
+/* the range of days the roster actually covers: whole cycles that contain at least one entry */
+function knownRange(){
+  var ks = Object.keys(S.days).filter(function(k){ return DATE_RE.test(k); }).sort();
+  if (!ks.length) return null;
+  return {start: cycleOf(tOf(ks[0])).start, end: cycleOf(tOf(ks[ks.length - 1])).end};
+}
+function lowRestSet(list){
+  var set = {};
+  for (var i = 1; i < list.length; i++) if (list[i].s - list[i - 1].e < 12 * H) set[list[i].k] = true;
+  return set;
+}
+function cycleRuns(){
+  var runs = [], c = S.cycle;
+  for (var t = c.start; t <= c.end; t += DAY){
+    var v = val(keyOf(t)); if (v === "O") continue;
+    var r = runs[runs.length - 1];
+    if (r && r.c === v && r.b === t - DAY) r.b = t; else runs.push({c: v, a: t, b: t});
+  }
+  return runs;
+}
+function cycleFreeRuns(){
+  var runs = [], c = S.cycle;
+  for (var t = c.start; t <= c.end; t += DAY){
+    var k = keyOf(t), v = val(k);
+    if (isShift(v)) continue;
+    var r = runs[runs.length - 1], d = {k: k, t: t, postN: isPostNightOff(k), leave: v === "L"};
+    if (r && r.b === t - DAY){ r.b = t; r.days.push(d); }
+    else runs.push({a: t, b: t, days: [d]});
+  }
+  return runs;
+}
+
+/* ================= shared rendering bits ================= */
+function getPath(o, p){ return p.split(".").reduce(function(a, k){ return a == null ? a : a[k]; }, o); }
+function chip(c, text){ return '<span class="chip ' + c + '">' + (ICON[c] || '') + esc(text || T().long[c]) + '</span>'; }
+
+function applyStatic(){
+  var L = T();
+  document.documentElement.lang = lang;
+  document.title = S.view === "owner" ? L.title : L.fam.title;
+  document.querySelectorAll("[data-t]").forEach(function(el){
+    var v = getPath(L, el.dataset.t);
+    if (typeof v === "string") el.textContent = v;
+  });
+  document.querySelectorAll("[data-t-aria]").forEach(function(el){
+    var v = getPath(L, el.dataset.tAria);
+    if (typeof v === "string"){ el.setAttribute("aria-label", v); el.setAttribute("title", v); }
+  });
+  $("#impText").placeholder = L.imp.ph;
+  var ti = theme === "dark" ? ICON.SUN : ICON.MOON;
+  $("#themeBtn").innerHTML = ti; $("#famThemeBtn").innerHTML = ti;
+  document.querySelectorAll("[data-lang]").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
+  $("#dow").innerHTML = L.dow.map(function(d, i){ return '<div' + (i >= 5 ? ' class="we"' : '') + '>' + esc(d) + '</div>'; }).join("");
+  $("#famDow").innerHTML = $("#dow").innerHTML;
+  $("#legend").innerHTML =
+    '<span class="lg"><span class="chip D">' + ICON.D + esc(L.name.D) + '</span><span class="mono">07:00-19:00</span></span>' +
+    '<span class="lg"><span class="chip N">' + ICON.N + esc(L.name.N) + '</span><span class="mono">19:00-07:00</span></span>' +
+    '<span class="lg"><span>' + esc(L.tz) + '</span></span>';
+  $("#brush").innerHTML = ["D", "N", "L", "O"].map(function(c){
+    return '<button type="button" data-brush="' + c + '" aria-pressed="' + (S.brush === c) + '">' + (ICON[c] || '') + esc(L.name[c]) + '</button>';
+  }).join("");
+  var lg = L.fam.legend;
+  $("#famLegend").innerHTML =
+    '<span><i style="background:var(--free)"></i>' + esc(lg.F) + '</span>' +
+    '<span><i class="half-swatch"></i>' + esc(lg.A) + '</span>' +
+    '<span><i style="background:var(--surface-3)"></i>' + esc(lg.W) + '</span>' +
+    '<span><i style="background:var(--note);border-radius:50%;width:12px;height:12px"></i>' + esc(lg.N) + '</span>';
+  $("#liveText").textContent = L.fam.live;
+}
+
+function renderSync(){
+  var L = T().sync, st = S.net.status, el = $("#syncPill");
+  var map = {ok: ["ok", L.ok], saving: ["busy", L.saving], loading: ["busy", L.loading], err: ["err", S.net.denied ? L.denied : L.err], offline: ["err", L.offline]};
+  var m = map[st] || map.loading;
+  el.className = "sync " + m[0];
+  $("#syncText").textContent = m[1];
+  el.style.cursor = st === "err" ? "pointer" : "";
+  if (S.view === "family") renderFamUpdated();
+}
+
+/* ================= FAMILY VIEW ================= */
+function famKind(k, kr){
+  if (!kr || tOf(k) < kr.start || tOf(k) > kr.end) return "U";
+  var v = val(k);
+  if (isShift(v)) return v;
+  if (isPostNightOff(k)) return "A";
+  return v === "L" ? "L" : "F";
+}
+function fmYear(y){ return T().year(y); }
+function famDateLabel(t){
+  var p = parts(t), L = T();
+  return L.wdS[p.w] + " " + p.d + " " + L.monS[p.m];
+}
+function renderFamUpdated(){
+  var F = T().fam, el = $("#famUpdated"), off = S.net.status === "offline";
+  $("#livePill").classList.toggle("off", off);
+  $("#liveText").textContent = off ? F.liveOff : F.live;
+  if (!S.hasData){ el.textContent = off ? F.noData : F.loading; return; }
+  var s = S.updatedAt ? fDT(Date.parse(S.updatedAt)) : "";
+  el.textContent = off ? F.offline : (s ? F.updated(s) : "");
+}
+function noteBox(txt){
+  return '<div class="fm-notebox"><small>' + esc(T().fam.noteLabel) + '</small>' + esc(txt) + '</div>';
+}
+function renderFamily(){
+  var L = T(), F = L.fam, now = Date.now(), tk = todayKey(), tt = tOf(tk), kr = knownRange();
+  renderFamUpdated();
+
+  /* --- today --- */
+  var kind = famKind(tk, kr), st = F.st[kind];
+  var list = shiftsAll(), cur = null, todayShift = null;
+  for (var i = 0; i < list.length; i++){
+    if (now >= list[i].s && now < list[i].e) cur = list[i];
+    if (list[i].k === tk) todayShift = list[i];
+  }
+  var nowLine = "";
+  if (cur && cur.k !== tk) nowLine = F.nowLastNight;
+  else if (cur) nowLine = F.nowAtWork(dur(cur.e - now));
+  else if (todayShift && now < todayShift.s) nowLine = F.nowBefore(dur(todayShift.s - now));
+  else if (todayShift && now >= todayShift.e) nowLine = F.nowDone;
+
+  var streakEnd = null;
+  if (kind === "F" || kind === "L" || kind === "A"){
+    var e = tt;
+    while (e + DAY <= (kr ? kr.end : tt) && !isShift(val(keyOf(e + DAY)))) e += DAY;
+    if (e > tt) streakEnd = e;
+  }
+  var icon = kind === "D" ? ICON.D : kind === "N" ? ICON.N : kind === "A" ? ICON.A : kind === "U" ? "" : ICON.F;
+  if (!S.fam.drawn && (kind === "F" || kind === "L")){ icon = icon.replace('class="ic"', 'class="ic draw"'); S.fam.drawn = true; }
+  var html = '<div class="fm-label">' + esc(F.today + " · " + fFam(tt)) + '</div>' +
+    '<div class="fm-big">' + icon + '<b>' + esc(st.t) + '</b></div>' +
+    '<div class="fm-sub">' + esc(st.s) + '</div>';
+  if (nowLine) html += '<div class="fm-now">' + esc(nowLine) + '</div>';
+  if (streakEnd) html += '<div class="fm-now">' + esc(streakEnd === tt + DAY ? F.freeTomorrow : F.freeUntil(fFam(streakEnd))) + '</div>';
+  if (S.notes[tk]) html += noteBox(S.notes[tk]);
+  var tc = $("#famToday");
+  tc.className = "card fm-today " + kind;
+  tc.innerHTML = html;
+
+  /* --- next full free day --- */
+  var from = tt + DAY;
+  if (streakEnd) from = streakEnd + DAY;
+  if (kind === "F" || kind === "L" || kind === "A"){ if (!streakEnd) from = tt + DAY; }
+  var limit = kr ? kr.end : tt, found = null;
+  if (kr && from < kr.start) from = kr.start;              /* days before the roster starts are unknown, not free */
+  for (var t = from; t <= limit; t += DAY){ if (isFullFree(keyOf(t))){ found = t; break; } }
+  var nx = $("#famNext"), label = (kind === "F" || kind === "L") ? F.nextFreeAfterLabel : F.nextFreeLabel;
+  if (found === null){
+    nx.innerHTML = '<div class="fm-label">' + esc(label) + '</div><div class="more">' + esc(F.noNextFree) + '</div>';
+  } else {
+    var se = found;
+    while (se + DAY <= limit && !isShift(val(keyOf(se + DAY)))) se += DAY;
+    var n = (se - found) / DAY + 1, inN = Math.round((found - tt) / DAY);
+    var bubble = inN === 1
+      ? '<div class="nx-bubble word"><b>' + esc(F.tomorrow) + '</b></div>'
+      : '<div class="nx-bubble"><small>' + esc(F.bubbleIn) + '</small><b>' + inN + '</b><small>' + esc(F.bubbleDays) + '</small></div>';
+    nx.innerHTML = '<div class="nx-row"><div class="nx-text"><div class="fm-label">' + esc(label) + '</div>' +
+      '<div class="when">' + esc(fFam(found)) + '</div>' +
+      (n > 1 ? '<div class="more"><span>' + esc(F.streak(n, famDateLabel(se))) + '</span></div>' : '') +
+      '</div>' + bubble + '</div>';
+  }
+
+  /* --- next 7 days --- */
+  var rows = "";
+  for (var j = 0; j < 7; j++){
+    var dt = tt + j * DAY, dk = keyOf(dt), kd = famKind(dk, kr), s2 = F.st[kd];
+    var dname = j === 0 ? F.today : (j === 1 ? F.tomorrow : L.wdL[parts(dt).w]);
+    var ic = kd === "D" ? ICON.D : kd === "N" ? ICON.N : kd === "A" ? ICON.A : kd === "U" ? "" : ICON.F;
+    rows += '<button type="button" class="fm-row" data-k="' + dk + '">' +
+      '<span class="d">' + esc(dname) + '<small>' + esc(parts(dt).d + " " + L.monS[parts(dt).m]) + '</small></span>' +
+      '<span class="s"><span class="tag ' + kd + '">' + ic + esc(s2.t) + '</span>' +
+      (kd === "D" || kd === "N" ? '<small>' + esc(s2.s) + '</small>' : '') +
+      (S.notes[dk] ? '<small class="wk-note">' + esc(F.noteLabel + ": " + S.notes[dk]) + '</small>' : '') +
+      '</span></button>';
+  }
+  $("#famWeek").innerHTML = rows;
+
+  renderFamCal(kr);
+}
+function renderFamCal(kr){
+  var L = T(), F = L.fam, tk = todayKey(), tt = tOf(tk);
+  if (S.fam.month === null){ var pt = parts(tt); S.fam.month = Date.UTC(pt.y, pt.m, 1); }
+  var p0 = parts(S.fam.month);
+  $("#famMonthTitle").textContent = L.monL[p0.m] + " " + fmYear(p0.y);
+  $("#famThisMonth").hidden = S.fam.month === thisMonthStart();
+  var lead = (p0.w + 6) % 7, days = new Date(Date.UTC(p0.y, p0.m + 1, 0)).getUTCDate(), html = "";
+  for (var b = 0; b < lead; b++) html += '<span class="fm-cell blank" aria-hidden="true"></span>';
+  for (var d = 1; d <= days; d++){
+    var t = Date.UTC(p0.y, p0.m, d), k = keyOf(t), kd = famKind(k, kr), st = F.st[kd];
+    /* calendar shows only 3 looks: free (green), free in the afternoon (light green), at work (grey) */
+    var look = (kd === "D" || kd === "N") ? "W" : (kd === "L" ? "F" : kd);
+    var lbl = kd === "U" ? "" : esc(st.short);
+    var cls = "fm-cell " + look + (k === tk ? " today" : "") + (k === S.fam.sel ? " sel" : "") + (t < tt ? " past" : "");
+    html += '<button type="button" class="' + cls + '" data-k="' + k + '" aria-label="' + esc(fFam(t) + ": " + st.t) + '">' +
+      '<span class="n">' + d + '</span>' +
+      (lbl ? '<span class="l">' + lbl + '</span>' : '') +
+      (S.notes[k] ? '<span class="nd"></span>' : '') +
+      '</button>';
+  }
+  $("#famGrid").innerHTML = html;
+  var det = $("#famDetail");
+  if (S.fam.sel){
+    var sk = S.fam.sel, sKind = famKind(sk, kr), s3 = F.st[sKind];
+    det.hidden = false;
+    var ic3 = sKind === "D" ? ICON.D : sKind === "N" ? ICON.N : sKind === "A" ? ICON.A : sKind === "U" ? "" : ICON.F;
+    det.innerHTML = '<b>' + esc((sk === tk ? F.today + " · " : "") + fFam(tOf(sk))) + '</b>' +
+      '<span class="tag ' + sKind + '">' + ic3 + esc(s3.t) + '</span>' +
+      (sKind !== "F" && sKind !== "L" && sKind !== "U" ? '<div class="det-sub">' + esc(s3.s) + '</div>' : "") +
+      (S.notes[sk] ? noteBox(S.notes[sk]) : '');
+  } else {
+    det.hidden = true;
+  }
+  var fe = kr ? parts(kr.end) : null;
+  $("#famFoot").textContent = F.foot(fe ? fe.d + " " + L.monS[fe.m] + " " + fmYear(fe.y) : "");
+}
+
+/* ================= OWNER VIEW ================= */
+function renderHero(){
+  var L = T(), now = Date.now(), list = shiftsAll();
+  var x = null, cur = false;
+  for (var i = 0; i < list.length; i++){ if (list[i].e > now){ x = list[i]; cur = now >= x.s; break; } }
+  var el = $("#nextCard");
+  if (!x){
+    el.dataset.k = "";
+    el.innerHTML = '<div><div class="eyebrow">' + esc(L.nextShift) + '</div><div class="nx-title">' + esc(L.noUpcoming) + '</div><div class="nx-meta">' + esc(L.noUpcomingSub) + '</div></div>';
+  } else {
+    el.dataset.k = x.k;
+    var pct = cur ? Math.min(100, Math.max(4, Math.round(((now - x.s) / (x.e - x.s)) * 100))) : 0;
+    el.innerHTML =
+      '<div class="hero-top"><div><div class="eyebrow">' + esc(cur ? L.onShift : L.nextShift) + '</div>' +
+      '<div class="nx-title">' + esc(fLong(x.t)) + '</div>' +
+      '<div class="nx-meta">' + chip(x.c) + '<span class="mono">' + timeRange(x.c) + '</span></div></div>' +
+      '<div class="nx-count"><div class="cd">' + esc(dur(cur ? x.e - now : x.s - now)) + '</div><div class="cd-l">' + esc(cur ? L.untilEnd : L.untilStart) + '</div></div></div>' +
+      (cur ? '<div class="progress-track"><div class="progress-fill ' + x.c + '" style="width:' + pct + '%"></div></div>' : '');
+  }
+  var fc = $("#freeCard"), tt = tOf(todayKey()), foundT = null;
+  for (var step = 0; step <= 60; step++){ var ct = tt + step * DAY; if (isFullFree(keyOf(ct))){ foundT = ct; break; } }
+  if (foundT === null){
+    fc.dataset.k = "";
+    fc.innerHTML = '<div><div class="eyebrow">' + esc(L.nextFreeEyebrow) + '</div><div class="nx-title">-</div></div>';
+  } else {
+    var se = foundT;
+    while (se + DAY <= foundT + 14 * DAY && !isShift(val(keyOf(se + DAY)))) se += DAY;
+    var len = (se - foundT) / DAY + 1, isToday = foundT === tt;
+    fc.dataset.k = keyOf(foundT);
+    fc.innerHTML = '<div class="hero-top"><div><div class="eyebrow">' + esc(isToday ? L.freeNowEyebrow : L.nextFreeEyebrow) + '</div>' +
+      '<div class="nx-title">' + esc(len > 1 ? fRangeShort(foundT, se) : fLong(foundT)) + '</div>' +
+      '<div class="nx-meta">' + chip("F", L.freeStreak(len)) + '</div></div>' +
+      '<div class="nx-count"><div class="cd">' + esc(isToday ? L.freeShort : dur(foundT - TZ - now)) + '</div>' +
+      '<div class="cd-l">' + esc(isToday ? L.freeTodaySub : L.untilFree) + '</div></div></div>';
+  }
+}
+
+function renderCal(){
+  var L = T(), c = S.cycle; if (!c) return;
+  $("#cycleTitle").textContent = fRange(c.start, c.end);
+  var p0 = parts(c.start), pe = parts(c.end);
+  var gs = c.start - ((p0.w + 6) % 7) * DAY, ge = c.end + ((7 - pe.w) % 7) * DAY;
+  var warn = lowRestSet(shiftsAll()), tk = todayKey(), html = "";
+  for (var t = gs; t <= ge; t += DAY){
+    var k = keyOf(t), p = parts(t), v = val(k), out = t < c.start || t > c.end, we = p.w === 0 || p.w === 6;
+    var showMon = t === gs || p.d === 1, has = v !== "O", postN = isPostNightOff(k), showFree = S.freeMode && v === "O";
+    var jl = false, jr = false;
+    if (has){
+      jl = val(keyOf(t - DAY)) === v && p.w !== 1;
+      jr = val(keyOf(t + DAY)) === v && p.w !== 0;
+    } else if (showFree && !postN){
+      var pk = keyOf(t - DAY), nk = keyOf(t + DAY);
+      jl = val(pk) === "O" && !isPostNightOff(pk) && p.w !== 1;
+      jr = val(nk) === "O" && !isPostNightOff(nk) && p.w !== 0;
+    }
+    var cls = "cell" + (out ? " out" : "") + (we ? " we" : "") + (k === tk ? " today" : "") + (k === S.sel ? " sel" : "");
+    var bar;
+    if (has) bar = '<span class="bar ' + v + (jl ? ' jl' : '') + (jr ? ' jr' : '') + '">' + ICON[v] + '<span>' + esc(L.code[v]) + '</span></span>';
+    else if (showFree) bar = postN ? '<span class="bar F-rec"><span>' + esc(L.recShort) + '</span></span>' : '<span class="bar F' + (jl ? ' jl' : '') + (jr ? ' jr' : '') + '"><span>' + esc(L.freeShort) + '</span></span>';
+    else bar = '<span class="bar empty"></span>';
+    var dots = "";
+    if (warn[k] || S.notes[k]){
+      dots = '<span class="dots">' + (S.notes[k] ? '<span class="note-dot" title="' + esc(S.notes[k]) + '"></span>' : '') +
+        (warn[k] ? '<span class="warn" title="' + esc(L.lowRest) + '"></span>' : '') + '</span>';
+    }
+    html += '<button type="button" class="' + cls + '" data-k="' + k + '" tabindex="' + (k === S.sel ? 0 : -1) + '"' +
+      (k === tk ? ' aria-current="date"' : '') + ' aria-pressed="' + (k === S.sel) + '" aria-label="' + esc(fLong(t) + ", " + L.long[v]) + '">' +
+      '<span class="num">' + p.d + (showMon ? '<small>' + esc(L.monS[p.m]) + '</small>' : '') + '</span>' + bar + dots + '</button>';
+  }
+  var grid = $("#grid");
+  grid.innerHTML = html;
+  grid.classList.toggle("editing", S.edit);
+  var emp = $("#calEmpty");
+  emp.hidden = cycleRuns().length > 0;
+  emp.textContent = L.emptyEdit;
+  $("#meta").textContent = S.updatedAt ? L.updated + " " + fDT(Date.parse(S.updatedAt)) : "";
+}
+
+function renderDetail(){
+  var L = T(), el = $("#detail"), k = S.sel;
+  if (!k){ el.innerHTML = ""; return; }
+  var t = tOf(k), v = val(k), now = Date.now(), list = shiftsAll(), html = "", postN = isPostNightOff(k);
+  html += '<div class="eyebrow">' + esc(L.selected) + '</div><div class="dt-day">' + esc(fDayName(t)) + '</div>' +
+    '<div class="dt-date">' + esc(fLongDate(t)) + '</div>' +
+    (isShift(v) || v === "L" ? chip(v) : (postN ? chip("O", L.recoveryTag) : chip("F", L.fullFreeTag)));
+  if (isShift(v)){
+    var i = list.findIndex(function(x){ return x.k === k; });
+    if (i >= 0){
+      var x = list[i], pv = list[i - 1], nx = list[i + 1];
+      var a = t, b = t; while (val(keyOf(a - DAY)) === v) a -= DAY; while (val(keyOf(b + DAY)) === v) b += DAY;
+      var n = (b - a) / DAY + 1, pos = (t - a) / DAY + 1;
+      var rb = pv ? x.s - pv.e : null, ra = nx ? nx.s - x.e : null;
+      var status = now < x.s ? L.startsIn(dur(x.s - now)) : (now < x.e ? L.inProgress(dur(x.e - now)) : L.completed);
+      html += '<div class="dt-status">' + esc(status) + '</div><dl class="facts">' +
+        '<dt>' + esc(L.starts) + '</dt><dd>' + esc(fDT(x.s)) + '</dd>' +
+        '<dt>' + esc(L.ends) + '</dt><dd>' + esc(fDT(x.e)) + '</dd>' +
+        '<dt>' + esc(L.length) + '</dt><dd>' + esc(L.lengthVal) + '</dd>' +
+        '<dt>' + esc(L.restBefore) + '</dt><dd' + (rb !== null && rb < 12 * H ? ' class="low"' : '') + '>' + esc(rb === null ? "-" : dur(rb)) + '</dd>' +
+        '<dt>' + esc(L.restAfter) + '</dt><dd' + (ra !== null && ra < 12 * H ? ' class="low"' : '') + '>' + esc(ra === null ? "-" : dur(ra)) + '</dd></dl>';
+      var hasLow = (rb !== null && rb < 12 * H) || (ra !== null && ra < 12 * H), notes = [];
+      if (n > 1) notes.push(L.inRow(pos, n));
+      if (hasLow) notes.push(L.lowRest);
+      if (notes.length) html += '<div class="dt-note' + (hasLow ? ' warn-box' : '') + '">' + esc(notes.join(" · ")) + '</div>';
+    }
+  } else {
+    var nxt = null;
+    for (var j = 0; j < list.length; j++){ if (list[j].t > t){ nxt = list[j]; break; } }
+    html += '<dl class="facts"><dt>' + esc(L.nextAfter) + '</dt><dd>' + esc(nxt ? fShort(nxt.t) + " · " + L.name[nxt.c] + " " + clock(nxt.s) : "-") + '</dd></dl>';
+    if (postN) html += '<div class="dt-note">' + esc(L.endsMorning) + '</div>';
+    else html += '<div class="dt-note free-box">' + esc(L.fullFreeNote) + '</div>';
+  }
+  if (S.edit){
+    html += '<div class="quick-shift">' + ["D", "N", "L", "O"].map(function(code){
+      return '<button type="button" class="btn' + (v === code ? ' primary' : '') + '" data-quick-set="' + code + '">' + esc(L.name[code]) + '</button>';
+    }).join("") + '</div>';
+  }
+  var curNote = S.notes[k] || "";
+  /* keep a note that is still being typed when the panel refreshes (30 s timer, app resume, live update) */
+  var oldInp = $("#dayNoteInput"), draft = null;
+  if (oldInp && oldInp.dataset.k === k && (document.activeElement === oldInp || oldInp.value !== curNote)){
+    draft = {v: oldInp.value, focus: document.activeElement === oldInp, a: oldInp.selectionStart, b: oldInp.selectionEnd};
+  }
+  html += '<div class="note-box"><label for="dayNoteInput">' + esc(L.noteLabel) + '</label>' +
+    '<div class="note-row"><input type="text" id="dayNoteInput" data-k="' + k + '" class="note-input" maxlength="' + NOTE_MAX + '" value="' + esc(curNote) + '" placeholder="' + esc(L.notePh) + '">' +
+    '<button type="button" class="btn sm primary" id="saveNoteBtn">' + esc(L.noteSave) + '</button>' +
+    (curNote ? '<button type="button" class="btn sm danger" id="delNoteBtn">' + esc(L.noteDel) + '</button>' : '') +
+    '</div><p class="help" style="margin-top:6px">' + esc(L.noteHelp) + '</p></div>';
+  el.innerHTML = html;
+  if (draft){
+    var ni = $("#dayNoteInput");
+    ni.value = draft.v;
+    if (draft.focus){ ni.focus({preventScroll: true}); try { ni.setSelectionRange(draft.a, draft.b); } catch (e) {} }
+  }
+}
+
+function renderFreeList(){
+  var L = T(), runs = cycleFreeRuns(), now = Date.now();
+  var total = runs.reduce(function(a, r){ return a + r.days.length; }, 0);
+  $("#freeHint").textContent = total ? L.daysN(total) : "";
+  if (!runs.length){ $("#freeList").innerHTML = '<li><p class="none">' + esc(L.freeNone) + '</p></li>'; return; }
+  $("#freeList").innerHTML = runs.map(function(r){
+    var n = r.days.length, done = r.b + DAY - TZ < now, pn = r.days[0].postN;
+    var sub = L.daysN(n) + " · " + (pn ? (n === 1 ? L.recoveryTag : L.firstDayPostN) : L.fullFreeTag);
+    var badge = pn && n === 1 ? chip("O", L.recShort) : chip("F", L.daysN(n));
+    return '<li><button type="button" class="blk' + (done ? ' done' : '') + '" data-k="' + keyOf(r.a) + '">' + badge +
+      '<span class="b-main"><span class="b-range">' + esc(fRangeShort(r.a, r.b)) + '</span><span class="b-sub">' + esc(sub) + '</span></span></button></li>';
+  }).join("");
+}
+
+function renderSummary(){
+  var L = T(), c = S.cycle, n = {D: 0, N: 0, L: 0, O: 0}, we = 0;
+  for (var t = c.start; t <= c.end; t += DAY){
+    var v = val(keyOf(t)), w = parts(t).w; n[v]++;
+    if (isShift(v) && (w === 0 || w === 6)) we++;
+  }
+  var tot = n.D + n.N;
+  var tiles = [[tot, L.sTotal], [tot * 12, L.sHours], [n.O, L.sOff + (n.L ? " · " + L.sLeave(n.L) : "")], [n.D, L.sDay], [n.N, L.sNight], [we, L.sWeekend]];
+  $("#stats").innerHTML = tiles.map(function(s){ return '<div class="stat"><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>'; }).join("");
+}
+
+function renderBlocks(){
+  var L = T(), runs = cycleRuns(), list = shiftsAll(), now = Date.now();
+  $("#blkHint").textContent = runs.length ? L.blocksN(runs.length) : "";
+  if (!runs.length){ $("#blocks").innerHTML = '<li><p class="none">' + esc(L.noBlocks) + '</p></li>'; return; }
+  $("#blocks").innerHTML = runs.map(function(r){
+    var n = (r.b - r.a) / DAY + 1, sub, done = false;
+    if (isShift(r.c)){
+      var last = list.filter(function(x){ return x.t === r.b; })[0];
+      var nx = last ? list.filter(function(x){ return x.s > last.e; })[0] : null;
+      done = last ? last.e < now : false;
+      sub = L.shiftsN(n) + (last ? " · " + L.endsAt + " " + fDT(last.e) : "") + (nx && last ? " · " + L.restL(dur(nx.s - last.e)) : "");
+    } else { done = r.b + DAY - TZ < now; sub = L.daysN(n); }
+    return '<li><button type="button" class="blk' + (done ? ' done' : '') + '" data-k="' + keyOf(r.a) + '">' + chip(r.c, L.name[r.c]) +
+      '<span class="b-main"><span class="b-range">' + esc(fRangeShort(r.a, r.b)) + '</span><span class="b-sub">' + esc(sub) + '</span></span></button></li>';
+  }).join("");
+}
+
+function renderControls(){
+  $("#editBtn").hidden = S.edit;
+  $("#editBar").hidden = !S.edit;
+  $("#undoBtn").disabled = !S.undo.length;
+  $("#freeModeBtn").setAttribute("aria-pressed", String(S.freeMode));
+  $("#freeModeBtn").classList.toggle("on", S.freeMode);
+  document.querySelectorAll("[data-brush]").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.brush === S.brush)); });
+}
+
+function renderOwner(){
+  if (!S.cycle) S.cycle = cycleOf(tOf(todayKey()));
+  if (!S.sel) S.sel = todayKey();
+  renderHero(); renderCal(); renderDetail(); renderFreeList(); renderSummary(); renderBlocks(); renderControls(); renderSync();
+}
+
+function renderCurrent(){
+  if (S.view === "owner") renderOwner();
+  else if (S.view === "family") renderFamily();
+}
+
+function showView(v){
+  S.view = v;
+  $("#famView").hidden = v !== "family";
+  $("#loginView").hidden = v !== "login";
+  $("#ownerView").hidden = v !== "owner";
+  $("#ownerBar").hidden = !(v === "family" && S.isOwner);
+  $("#ownerLoginLink").hidden = S.isOwner;
+  if (v === "login") renderLogin();
+  applyStatic();
+  renderCurrent();
+  window.scrollTo(0, 0);
+}
+
+function renderLogin(){
+  var L = T().login, btn = $("#googleSignInBtn"), msg = $("#loginMsg");
+  $("#notOwnerBox").hidden = !(S.user && !S.isOwner);
+  if (S.user && !S.isOwner){ $("#myUid").textContent = S.user.uid; btn.hidden = true; msg.hidden = true; return; }
+  btn.hidden = false;
+  if (!FIREBASE_CONFIG.apiKey){ btn.disabled = true; msg.hidden = false; msg.textContent = L.notReady; return; }
+  if (!fbAuth){
+    btn.disabled = true; msg.hidden = false; msg.textContent = L.loading;
+    initAuth().then(function(){ btn.disabled = false; msg.hidden = true; }, function(){ msg.textContent = L.failed; });
+  } else { btn.disabled = false; msg.hidden = true; }
+}
+
+/* ================= navigation & editing (owner) ================= */
+function select(k, focus){
+  S.sel = k;
+  var t = tOf(k);
+  if (t < S.cycle.start || t > S.cycle.end){
+    var p0 = parts(S.cycle.start), pe = parts(S.cycle.end);
+    var gs = S.cycle.start - ((p0.w + 6) % 7) * DAY, ge = S.cycle.end + ((7 - pe.w) % 7) * DAY;
+    if (t < gs || t > ge) S.cycle = cycleOf(t);
+  }
+  renderCal(); renderDetail();
+  if (focus){ var b = document.querySelector('.cell[data-k="' + k + '"]'); if (b) b.focus(); }
+}
+function setDay(k, c){
+  if (!DATE_RE.test(k) || !VALID_CODES[c]) return false;
+  var prev = val(k);
+  if (prev === c) return false;
+  if (S.stroke && !(k in S.stroke)) S.stroke[k] = prev;
+  if (c === "O") delete S.days[k]; else S.days[k] = c;
+  return true;
+}
+function paint(k){
+  if (S.lastPainted === k) return;
+  S.lastPainted = k;
+  if (S.strokeMode === null) S.strokeMode = (val(k) === S.brush && S.brush !== "O") ? "O" : S.brush;
+  if (setDay(k, S.strokeMode)){ S.sel = k; renderCal(); renderDetail(); }
+}
+function endStroke(){
+  if (!S.painting) return;
+  S.painting = false; S.lastPainted = null; S.strokeMode = null;
+  if (S.stroke && Object.keys(S.stroke).length){
+    S.undo.push(S.stroke);
+    if (S.undo.length > 40) S.undo.shift();
+    saveLocal(); renderOwner();
+  }
+  S.stroke = null;
+}
+function undo(){
+  var g = S.undo.pop(); if (!g) return;
+  Object.keys(g).forEach(function(k){ if (g[k] === "O") delete S.days[k]; else S.days[k] = g[k]; });
+  saveLocal(); renderOwner(); toast(T().undone);
+}
+
+/* ================= toast & clipboard ================= */
+var toastTimer = null;
+function toast(msg){
+  var el = $("#toast"); el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.hidden = true; }, 2600);
+}
+function copyText(txt){
+  function fallback(){
+    try {
+      var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+    } catch (e) {}
+    toast(T().copied);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ toast(T().copied); }, fallback);
+  else fallback();
+}
+
+/* ================= share & export ================= */
+function familyUrl(){ return /^https?:/.test(location.origin) && !/localhost|127\.0\.0\.1/.test(location.hostname) ? location.origin + location.pathname.replace(/[^\/]*$/, "") : SITE_URL; }
+function buildShareMessage(freeOnly){
+  var L = T(), c = S.cycle, r = fRange(c.start, c.end);
+  if (freeOnly){
+    var runs = cycleFreeRuns(), lines = [L.msgHeaderFree(r), ""];
+    if (!runs.length) lines.push("• " + L.freeNone);
+    runs.forEach(function(x){
+      var n = x.days.length, pn = x.days[0].postN;
+      var tag = pn ? (n === 1 ? L.msgAfterNight : L.daysN(n) + " (" + L.firstDayPostN + ")") : (n > 1 ? L.daysN(n) + " · " + L.msgFullFree : L.msgFullFree);
+      var notes = x.days.map(function(d){ return S.notes[d.k]; }).filter(Boolean);
+      lines.push("• " + fRangeShort(x.a, x.b) + ": " + tag + (notes.length ? " [" + notes.join(", ") + "]" : ""));
+    });
+    lines.push("", familyUrl());
+    return lines.join("\n");
+  }
+  var runs2 = cycleRuns(), n2 = {D: 0, N: 0}, out = [L.msgHeaderAll(r), ""];
+  runs2.forEach(function(x){
+    var cnt = (x.b - x.a) / DAY + 1;
+    if (isShift(x.c)) n2[x.c] += cnt;
+    out.push("• " + L.name[x.c] + " · " + fRangeShort(x.a, x.b) + (isShift(x.c) ? " · " + timeRange(x.c) : "") + " (" + (isShift(x.c) ? L.shiftsN(cnt) : L.daysN(cnt)) + ")");
+  });
+  out.push("", L.textTotal(n2.D, n2.N, n2.D + n2.N, (n2.D + n2.N) * 12));
+  return out.join("\n");
+}
+function updateShareModal(){
+  $("#familyUrl").value = familyUrl();
+  $("#inviteText").value = T().invite(familyUrl());
+  $("#shareMsgText").value = buildShareMessage($("#msgFreeOnly").checked);
+}
+function setShareTab(tab){
+  S.shareTab = tab;
+  document.querySelectorAll("[data-share-tab]").forEach(function(b){ b.setAttribute("aria-selected", String(b.dataset.shareTab === tab)); });
+  $("#sharePanelLink").hidden = tab !== "link";
+  $("#sharePanelMsg").hidden = tab !== "msg";
+  $("#sharePanelCal").hidden = tab !== "cal";
+}
+function icsUTC(inst){ return new Date(inst).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
+function icsText(s){ return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
+function downloadIcs(freeOnly){
+  var L = T(), c = S.cycle, stamp = icsUTC(Date.now());
+  var out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Poom Shift Roster//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + icsText(freeOnly ? L.icsCalFree : L.icsCal)];
+  for (var t = c.start; t <= c.end; t += DAY){
+    var k = keyOf(t), v = val(k), note = S.notes[k] || "";
+    if (freeOnly){
+      if (!isShift(v)){
+        var pn = isPostNightOff(k);
+        out.push("BEGIN:VEVENT", "UID:" + k + "-FREE@poom-roster", "DTSTAMP:" + stamp,
+          "DTSTART;VALUE=DATE:" + k.replace(/-/g, ""), "DTEND;VALUE=DATE:" + keyOf(t + DAY).replace(/-/g, ""),
+          "SUMMARY:" + icsText(pn ? L.icsAfterTitle : L.icsFreeTitle),
+          "DESCRIPTION:" + icsText(note || (pn ? L.endsMorning : L.fullFreeNote)), "TRANSP:TRANSPARENT", "END:VEVENT");
+      }
+    } else if (isShift(v)){
+      var s = t + START_H[v] * H - TZ, e = s + 12 * H;
+      out.push("BEGIN:VEVENT", "UID:" + k + "-" + v + "@poom-roster", "DTSTAMP:" + stamp, "DTSTART:" + icsUTC(s), "DTEND:" + icsUTC(e),
+        "SUMMARY:" + icsText(L.long[v] + " (Poom)"), "DESCRIPTION:" + icsText(timeRange(v) + " · " + L.lengthVal + (note ? "\n" + note : "")),
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsText(L.long[v]), "TRIGGER:-PT1H", "END:VALARM", "END:VEVENT");
+    } else if (v === "L"){
+      out.push("BEGIN:VEVENT", "UID:" + k + "-L@poom-roster", "DTSTAMP:" + stamp,
+        "DTSTART;VALUE=DATE:" + k.replace(/-/g, ""), "DTEND;VALUE=DATE:" + keyOf(t + DAY).replace(/-/g, ""),
+        "SUMMARY:" + icsText(L.long.L + " (Poom)"), "TRANSP:TRANSPARENT", "END:VEVENT");
+    }
+  }
+  out.push("END:VCALENDAR");
+  var url = URL.createObjectURL(new Blob([out.join("\r\n") + "\r\n"], {type: "text/calendar;charset=utf-8"}));
+  var a = document.createElement("a");
+  a.href = url; a.download = (freeOnly ? "poom-free-days_" : "poom-shifts_") + keyOf(c.start) + "_" + keyOf(c.end) + ".ics";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  toast(L.dlDone);
+}
+
+/* ================= import from Excel (handles Dec -> Jan year rollover) ================= */
+var MON_EN = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+var MON_TH = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+function normYear(y, thai){ y = +y; if (y < 100) y += thai ? 2500 : 2000; if (y > 2400) y -= 543; return y; }
+function mkDate(y, m, d){ var t = Date.UTC(y, m, d), p = parts(t); return (p.m === m && p.d === d) ? t : null; }
+function parseDateCell(s, refYear){
+  s = s.trim(); var m;
+  if (!s) return null;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return {t: mkDate(+m[1], +m[2] - 1, +m[3]), hasYear: true};
+  if ((m = s.match(/^(\d{1,2})[\s\-\/.]+([A-Za-z]{3,9})\.?(?:[\s\-\/.,]+(\d{2,4}))?$/))){
+    var mo = MON_EN[m[2].toLowerCase().slice(0, 3)]; if (mo == null) return null;
+    return {t: mkDate(m[3] ? normYear(m[3]) : refYear, mo, +m[1]), hasYear: !!m[3]};
+  }
+  if ((m = s.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?$/))){
+    var mo2 = MON_EN[m[1].toLowerCase().slice(0, 3)]; if (mo2 == null) return null;
+    return {t: mkDate(m[3] ? +m[3] : refYear, mo2, +m[2]), hasYear: !!m[3]};
+  }
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/))) return {t: mkDate(normYear(m[3]), +m[2] - 1, +m[1]), hasYear: true};
+  if ((m = s.match(/^(\d{1,2})\s*([ก-ฮ]{1,2}\.[ก-ฮ]\.)\s*(\d{2,4})?$/))){
+    var mt = MON_TH.indexOf(m[2]); if (mt < 0) return null;
+    return {t: mkDate(m[3] ? normYear(m[3], true) : refYear, mt, +m[1]), hasYear: !!m[3]};
+  }
+  return null;
+}
+function codeCell(s){
+  var v = (s || "").trim().toUpperCase();
+  if (v === "") return "";
+  if (v === "D" || v === "DAY") return "D";
+  if (v === "N" || v === "NIGHT") return "N";
+  if (/^(L|AL|SL|PL|VL|VD|BL|LEAVE|ลา)$/.test(v)) return "L";
+  if (/^(O|OFF|X|-|–|H|HOL|หยุด)$/.test(v)) return "O";
+  return null;
+}
+/* Excel copies cells as tab-separated text; a cell with a line break comes wrapped in quotes */
+function parseTSV(text){
+  text = text.replace(/\r\n?/g, "\n");
+  var rows = [], row = [], f = "", q = false, i = 0, n = text.length;
+  while (i < n){
+    var ch = text[i];
+    if (q){
+      if (ch === '"'){ if (text[i + 1] === '"'){ f += '"'; i += 2; continue; } q = false; i++; continue; }
+      f += ch; i++; continue;
+    }
+    if (ch === '"' && f === ""){ q = true; i++; continue; }
+    if (ch === "\t"){ row.push(f); f = ""; i++; continue; }
+    if (ch === "\n"){ row.push(f); rows.push(row); row = []; f = ""; i++; continue; }
+    f += ch; i++;
+  }
+  if (f !== "" || row.length){ row.push(f); rows.push(row); }
+  return rows.filter(function(r){ return r.some(function(c){ return c.trim() !== ""; }); });
+}
+/* the whole sheet can be pasted: Poom's row is found by name, other people's rows are ignored */
+var OWNER_ROW_RE = /poom|panusatid|ภูมิ/i;
+function ownerRowIndex(rows, skip){
+  for (var i = 0; i < rows.length; i++){
+    if (i === skip) continue;
+    for (var j = 0; j < rows[i].length; j++) if (OWNER_ROW_RE.test(rows[i][j])) return i;
+  }
+  return -1;
+}
+function rowName(r){
+  for (var j = 0; j < r.length; j++){ var c = r[j].trim(); if (c && OWNER_ROW_RE.test(c)) return c; }
+  return "";
+}
+function parseImport(text, firstDate){
+  var refYear = parts(S.cycle ? S.cycle.start : tOf(todayKey())).y;
+  var rows = parseTSV(text);
+  if (!rows.length) return {empty: true};
+  var hi = -1, hdr = null, best = 0;
+  rows.forEach(function(r, i){
+    var ds = r.map(function(c){ return parseDateCell(c, refYear); });
+    var n = ds.filter(function(x){ return x && x.t != null; }).length;
+    if (n > best && n >= 2){ best = n; hi = i; hdr = ds; }
+  });
+  var map = {};
+  if (hdr){
+    var prevT = null, yearOffset = 0;
+    var resolved = hdr.map(function(item){
+      if (!item || item.t == null) return null;
+      var t = item.t;
+      if (!item.hasYear){
+        var p = parts(t);
+        t = mkDate(p.y + yearOffset, p.m, p.d);
+        if (prevT !== null && t < prevT - 180 * DAY){ yearOffset++; t = mkDate(p.y + yearOffset, p.m, p.d); }
+      }
+      prevT = t;
+      return t;
+    });
+    /* cells without a year: pick the year that puts the first date nearest to today (e.g. "26-Jan" pasted in Dec means next January) */
+    var firstNoYear = null;
+    hdr.forEach(function(item, j){ if (firstNoYear === null && item && item.t != null && !item.hasYear && resolved[j] != null) firstNoYear = resolved[j]; });
+    if (firstNoYear !== null){
+      var today0 = tOf(todayKey()), shiftY = 0;
+      if (firstNoYear < today0 - 200 * DAY) shiftY = 1; else if (firstNoYear > today0 + 200 * DAY) shiftY = -1;
+      if (shiftY) resolved = resolved.map(function(t, j){
+        if (t == null || hdr[j].hasYear) return t;
+        var p = parts(t); return mkDate(p.y + shiftY, p.m, p.d);
+      });
+    }
+    var bi = ownerRowIndex(rows, hi), bc = 0;
+    if (bi < 0) rows.forEach(function(r, i){
+      if (i === hi) return;
+      var n = 0;
+      resolved.forEach(function(d, j){ if (d != null){ var c = codeCell(r[j]); if (c === "D" || c === "N" || c === "L") n++; } });
+      if (n > bc){ bc = n; bi = i; }
+    });
+    if (bi < 0) return {none: true};
+    var who = rowName(rows[bi]);
+    resolved.forEach(function(d, j){ if (d == null) return; var c = codeCell(rows[bi][j]); if (c !== null) map[keyOf(d)] = c; });
+  } else {
+    var bi2 = ownerRowIndex(rows, -1), bc2 = 0;
+    if (bi2 < 0) rows.forEach(function(r, i){ var n = r.filter(function(c){ var x = codeCell(c); return x === "D" || x === "N" || x === "L"; }).length; if (n > bc2){ bc2 = n; bi2 = i; } });
+    if (bi2 < 0) return {none: true};
+    var who = rowName(rows[bi2]);
+    if (!firstDate) return {needDate: true};
+    var cells = rows[bi2], j0 = 0;
+    while (j0 < cells.length && codeCell(cells[j0]) === null) j0++;
+    var t0 = tOf(firstDate);
+    for (var j = j0; j < cells.length; j++){ var c2 = codeCell(cells[j]); if (c2 !== null) map[keyOf(t0 + (j - j0) * DAY)] = c2; }
+  }
+  var touched = {};
+  Object.keys(map).forEach(function(k){ if (map[k] && map[k] !== "O") touched[cycleOf(tOf(k)).start] = true; });
+  Object.keys(map).forEach(function(k){ if (map[k] === ""){ if (touched[cycleOf(tOf(k)).start]) map[k] = "O"; else delete map[k]; } });
+  var keys = Object.keys(map).sort();
+  if (!keys.length || !Object.keys(touched).length) return {none: true};
+  var cnt = {D: 0, N: 0, L: 0, O: 0}; keys.forEach(function(k){ cnt[map[k]]++; });
+  return {map: map, first: tOf(keys[0]), last: tOf(keys[keys.length - 1]), n: keys.length, cnt: cnt, sequential: !hdr, who: who};
+}
+var impResult = null;
+function updateImport(){
+  var L = T(), text = $("#impText").value, fd = $("#impDate").value;
+  var r = text.trim() ? parseImport(text, fd || null) : {empty: true};
+  impResult = r.map ? r : null;
+  $("#impDateRow").hidden = !(r.needDate || r.sequential);
+  var pv = $("#impPreview");
+  if (r.map){
+    pv.innerHTML = (r.who ? '<div>' + esc(L.imp.who(r.who)) + '</div>' : '') +
+      '<div><b>' + esc(L.imp.found(r.n, fRange(r.first, r.last))) + '</b></div><div class="row">' +
+      ["D", "N", "L", "O"].filter(function(c){ return r.cnt[c]; }).map(function(c){ return chip(c, L.name[c] + " " + r.cnt[c]); }).join("") +
+      '</div><p class="help">' + esc(L.imp.blank) + '</p>';
+  } else if (r.none) pv.innerHTML = '<p class="help">' + esc(L.imp.none) + '</p>';
+  else pv.innerHTML = "";
+  $("#impApply").disabled = !impResult;
+}
+function applyImport(){
+  if (!impResult) return;
+  var g = {}, map = impResult.map, firstShift = null;
+  Object.keys(map).sort().forEach(function(k){
+    var v = map[k];
+    if (VALID_CODES[v] && v !== val(k)){ g[k] = val(k); if (v === "O") delete S.days[k]; else S.days[k] = v; }
+    if (!firstShift && v !== "O") firstShift = k;
+  });
+  if (Object.keys(g).length){ S.undo.push(g); saveLocal(); }
+  closeDlg($("#impDlg"));
+  if (firstShift){ S.cycle = cycleOf(tOf(firstShift)); S.sel = firstShift; }
+  renderOwner();
+  toast(T().imp.done(impResult.n));
+}
+
+function openDlg(d){ try { if (!d.open) d.showModal(); } catch (e) { d.setAttribute("open", ""); } }
+function closeDlg(d){ try { if (d.open) d.close(); } catch (e) { d.removeAttribute("open"); } }
+
+/* ================= events ================= */
+document.querySelectorAll("[data-lang]").forEach(function(b){
+  b.addEventListener("click", function(){ lang = b.dataset.lang; safeSet("roster.lang", lang); applyStatic(); renderCurrent(); if (S.view === "login") renderLogin(); });
+});
+function toggleTheme(){
+  theme = theme === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", theme);
+  safeSet("roster.theme", theme);
+  applyStatic();
+}
+function spinBtn(btn){ btn.classList.remove("spin"); void btn.offsetWidth; btn.classList.add("spin"); }
+$("#themeBtn").addEventListener("click", function(){ toggleTheme(); spinBtn(this); });
+$("#famThemeBtn").addEventListener("click", function(){ toggleTheme(); spinBtn(this); });
+
+/* family cards open and close with a smooth height animation */
+var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll(".fm-fold").forEach(function(d){
+  var sum = d.querySelector("summary"), anim = null;
+  d.classList.toggle("is-open", d.open);
+  d.addEventListener("toggle", function(){ if (!anim) d.classList.toggle("is-open", d.open); });
+  sum.addEventListener("click", function(e){
+    if (reduceMotion || !d.animate) return;           /* fall back to the normal instant toggle */
+    e.preventDefault();
+    var from = d.offsetHeight;
+    if (anim){ anim.cancel(); anim = null; }           /* tapped again mid-way: reverse from where it is */
+    var closing = d.classList.contains("is-open");
+    d.classList.toggle("is-open", !closing);           /* arrow flips right away */
+    d.classList.toggle("closing", closing);
+    if (!closing) d.open = true;
+    var to = closing ? sum.offsetHeight + (d.offsetHeight - d.clientHeight) : d.offsetHeight;
+    anim = d.animate([{height: from + "px"}, {height: to + "px"}], {duration: closing ? 130 : 170, easing: "cubic-bezier(.25,.8,.25,1)"});
+    anim.onfinish = function(){
+      if (closing) d.open = false;
+      d.classList.remove("closing");
+      anim = null;
+    };
+  });
+});
+
+/* family */
+/* month change with a slide in the direction of travel */
+function replayAnim(el, cls){
+  el.classList.remove("slide-next", "slide-prev", "fade-up");
+  void el.offsetWidth;                       /* restart the animation */
+  el.classList.add(cls);
+}
+function goMonth(target){
+  if (target === S.fam.month) return;
+  var dir = target > S.fam.month ? "slide-next" : "slide-prev";
+  S.fam.month = target; S.fam.sel = null;
+  renderFamCal(knownRange());
+  replayAnim($("#famGrid"), dir);
+  replayAnim($("#famMonthTitle"), "fade-up");
+}
+function stepMonth(delta){ var p = parts(S.fam.month); goMonth(Date.UTC(p.y, p.m + delta, 1)); }
+function thisMonthStart(){ var p = parts(tOf(todayKey())); return Date.UTC(p.y, p.m, 1); }
+$("#famPrev").addEventListener("click", function(){ stepMonth(-1); });
+$("#famNextM").addEventListener("click", function(){ stepMonth(1); });
+$("#famThisMonth").addEventListener("click", function(){ goMonth(thisMonthStart()); });
+(function(){
+  var stage = document.querySelector(".fm-stage"), x0 = null, y0 = 0;
+  stage.addEventListener("touchstart", function(e){ if (e.touches.length === 1){ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, {passive: true});
+  stage.addEventListener("touchend", function(e){
+    if (x0 === null) return;
+    var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) stepMonth(dx < 0 ? 1 : -1);
+  }, {passive: true});
+})();
+$("#famGrid").addEventListener("click", function(e){
+  var b = e.target.closest(".fm-cell[data-k]"); if (!b) return;
+  S.fam.sel = S.fam.sel === b.dataset.k ? null : b.dataset.k;
+  renderFamCal(knownRange());
+  if (S.fam.sel) replayAnim($("#famDetail"), "fade-up");
+});
+$("#famWeek").addEventListener("click", function(e){
+  var b = e.target.closest(".fm-row[data-k]"); if (!b) return;
+  var p = parts(tOf(b.dataset.k));
+  S.fam.month = Date.UTC(p.y, p.m, 1); S.fam.sel = b.dataset.k;
+  $("#fold-cal").open = true;
+  renderFamCal(knownRange());
+  $("#famDetail").scrollIntoView({behavior: "smooth", block: "center"});
+});
+$("#ownerLoginLink").addEventListener("click", function(){ location.hash = "#me"; });
+$("#backToEditBtn").addEventListener("click", function(){ showView("owner"); });
+$("#loginBackBtn").addEventListener("click", function(){ history.replaceState(null, "", location.pathname + location.search); showView(S.isOwner ? "owner" : "family"); });
+$("#googleSignInBtn").addEventListener("click", signIn);
+$("#signOutBtn").addEventListener("click", signOut);
+$("#signOutBtn2").addEventListener("click", signOut);
+$("#copyUidBtn").addEventListener("click", function(){ copyText($("#myUid").textContent); });
+window.addEventListener("hashchange", function(){
+  if (location.hash === "#me" && !S.isOwner) showView("login");
+});
+
+/* owner */
+$("#famPreviewBtn").addEventListener("click", function(){ S.fam.month = null; S.fam.sel = null; showView("family"); });
+$("#syncPill").addEventListener("click", function(){ if (S.net.status === "err" && S.isOwner) push(); });
+$("#prevCyc").addEventListener("click", function(){ S.cycle = cycleOf(S.cycle.start - DAY); S.sel = keyOf(S.cycle.start); renderOwner(); });
+$("#nextCyc").addEventListener("click", function(){ S.cycle = cycleOf(S.cycle.end + DAY); S.sel = keyOf(S.cycle.start); renderOwner(); });
+$("#todayBtn").addEventListener("click", function(){ var k = todayKey(); S.cycle = cycleOf(tOf(k)); S.sel = k; renderOwner(); });
+$("#freeModeBtn").addEventListener("click", function(){ S.freeMode = !S.freeMode; renderCal(); renderControls(); });
+$("#nextCard").addEventListener("click", function(){ var k = this.dataset.k; if (k){ S.cycle = cycleOf(tOf(k)); select(k, false); } });
+$("#freeCard").addEventListener("click", function(){ var k = this.dataset.k; if (k){ S.cycle = cycleOf(tOf(k)); S.freeMode = true; select(k, false); renderControls(); } });
+
+$("#shareBtn").addEventListener("click", function(){ updateShareModal(); setShareTab(S.shareTab); openDlg($("#shareDlg")); });
+$("#shareCloseX").addEventListener("click", function(){ closeDlg($("#shareDlg")); });
+document.querySelectorAll("[data-share-tab]").forEach(function(btn){ btn.addEventListener("click", function(){ setShareTab(btn.dataset.shareTab); }); });
+$("#copyFamilyUrlBtn").addEventListener("click", function(){ copyText($("#familyUrl").value); });
+$("#copyInviteBtn").addEventListener("click", function(){ copyText($("#inviteText").value); });
+$("#msgFreeOnly").addEventListener("change", updateShareModal);
+$("#copyMsgBtn").addEventListener("click", function(){ copyText($("#shareMsgText").value); });
+$("#dlIcsFreeBtn").addEventListener("click", function(){ downloadIcs(true); });
+$("#dlIcsShiftBtn").addEventListener("click", function(){ downloadIcs(false); });
+
+$("#editBtn").addEventListener("click", function(){ S.edit = true; renderOwner(); });
+$("#doneBtn").addEventListener("click", function(){ S.edit = false; renderOwner(); });
+$("#undoBtn").addEventListener("click", undo);
+$("#brush").addEventListener("click", function(e){ var b = e.target.closest("[data-brush]"); if (!b) return; S.brush = b.dataset.brush; renderControls(); });
+$("#clearCycBtn").addEventListener("click", function(){ $("#confirmDesc").textContent = T().confirmClearDesc(fRange(S.cycle.start, S.cycle.end)); openDlg($("#confirmDlg")); });
+$("#confirmCancel").addEventListener("click", function(){ closeDlg($("#confirmDlg")); });
+$("#confirmOk").addEventListener("click", function(){
+  var g = {};
+  for (var t = S.cycle.start; t <= S.cycle.end; t += DAY){ var k = keyOf(t), prev = val(k); if (prev !== "O"){ g[k] = prev; delete S.days[k]; } }
+  if (Object.keys(g).length){ S.undo.push(g); saveLocal(); }
+  closeDlg($("#confirmDlg")); renderOwner(); toast(T().cleared);
+});
+$("#importBtn").addEventListener("click", function(){ $("#impText").value = ""; $("#impDate").value = ""; updateImport(); openDlg($("#impDlg")); $("#impText").focus(); });
+$("#impCloseX").addEventListener("click", function(){ closeDlg($("#impDlg")); });
+$("#impText").addEventListener("input", updateImport);
+$("#impDate").addEventListener("input", updateImport);
+$("#impCancel").addEventListener("click", function(){ closeDlg($("#impDlg")); });
+$("#impApply").addEventListener("click", applyImport);
+
+$("#detail").addEventListener("click", function(e){
+  var qs = e.target.closest("[data-quick-set]");
+  if (qs && S.sel){
+    S.stroke = {};
+    if (setDay(S.sel, qs.dataset.quickSet)){ S.undo.push(S.stroke); saveLocal(); renderOwner(); }
+    S.stroke = null;
+    return;
+  }
+  if (e.target.closest("#delNoteBtn") && S.sel){
+    delete S.notes[S.sel];
+    var di = $("#dayNoteInput"); if (di) di.value = "";
+    saveLocal(); renderCal(); renderDetail(); toast(T().noteDeleted);
+    return;
+  }
+  if (e.target.closest("#saveNoteBtn") && S.sel){
+    var inp = $("#dayNoteInput");
+    if (inp){
+      var txt = inp.value.trim().slice(0, NOTE_MAX);
+      inp.value = txt; inp.blur();
+      if (txt) S.notes[S.sel] = txt; else delete S.notes[S.sel];
+      saveLocal(); renderCal(); renderDetail(); toast(txt ? T().noteSaved : T().noteDeleted);
+    }
+  }
+});
+$("#detail").addEventListener("keydown", function(e){
+  if (e.target && e.target.id === "dayNoteInput" && e.key === "Enter"){ e.preventDefault(); var b = $("#saveNoteBtn"); if (b) b.click(); }
+});
+
+var grid = $("#grid");
+grid.addEventListener("click", function(e){ if (S.edit) return; var b = e.target.closest(".cell"); if (b) select(b.dataset.k, false); });
+grid.addEventListener("pointerdown", function(e){
+  if (!S.edit || e.button > 0) return;
+  var b = e.target.closest(".cell"); if (!b) return;
+  e.preventDefault();
+  S.painting = true; S.stroke = {}; S.strokeMode = null; S.lastPainted = null;
+  try { grid.setPointerCapture(e.pointerId); } catch (err) {}
+  paint(b.dataset.k);
+});
+grid.addEventListener("pointermove", function(e){
+  if (!S.painting) return;
+  var el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest ? el.closest(".cell") : null;
+  if (b && grid.contains(b)) paint(b.dataset.k);
+});
+window.addEventListener("pointerup", endStroke);
+window.addEventListener("pointercancel", endStroke);
+grid.addEventListener("keydown", function(e){
+  var map = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7};
+  if (map[e.key] && S.sel){ e.preventDefault(); select(keyOf(tOf(S.sel) + map[e.key] * DAY), true); return; }
+  if (S.edit && (e.key === "Enter" || e.key === " ") && S.sel){
+    e.preventDefault(); S.painting = true; S.stroke = {}; S.strokeMode = null; S.lastPainted = null; paint(S.sel); endStroke();
+    var b = document.querySelector('.cell[data-k="' + S.sel + '"]'); if (b) b.focus();
+  }
+});
+document.addEventListener("keydown", function(e){
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && S.edit && S.view === "owner"){ e.preventDefault(); undo(); }
+});
+$("#blocks").addEventListener("click", function(e){ var b = e.target.closest(".blk"); if (b) select(b.dataset.k, false); });
+$("#freeList").addEventListener("click", function(e){ var b = e.target.closest(".blk"); if (b) select(b.dataset.k, false); });
+["d-free", "d-sum", "d-blk", "fold-week", "fold-cal"].forEach(function(id){
+  var el = document.getElementById(id), st = safeGet("roster.open." + id);
+  if (st === "1") el.open = true; else if (st === "0") el.open = false;
+  el.addEventListener("toggle", function(){ safeSet("roster.open." + id, el.open ? "1" : "0"); });
+});
+window.addEventListener("beforeunload", function(e){ if (S.net.dirty){ e.preventDefault(); e.returnValue = ""; } });
+
+/* refresh clock-based text every 30 s, and fetch fresh data whenever the app comes back to the screen */
+setInterval(function(){ if (!document.hidden){ if (S.view === "owner"){ renderHero(); renderDetail(); } else if (S.view === "family") renderFamily(); } }, 30000);
+document.addEventListener("visibilitychange", function(){ if (!document.hidden){ pull(true); renderCurrent(); } });
+window.addEventListener("pageshow", function(e){ if (e.persisted) pull(true); });
+window.addEventListener("online", function(){ pull(true); });
+
+/* ================= boot ================= */
+/* old links (#cloud=..., #r=...) now open the live family page */
+if (/^#(cloud|r)=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
+safeDel(OLD_KEY);
+loadCache();
+S.cycle = cycleOf(tOf(todayKey()));
+/* local testing only: http://localhost:5173/#dev-owner shows the edit screen (saving still needs a real sign-in) */
+if (location.hash === "#dev-owner" && location.hostname === "localhost"){ S.isOwner = true; showView("owner"); }
+else showView(location.hash === "#me" ? "login" : "family");
+pull(false).then(startLive);
+if (location.hash === "#me" || safeGet(OWNER_FLAG) === "1") initAuth().catch(function(){});
+})();
+</script>
+</body>
+</html>
