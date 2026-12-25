@@ -379,6 +379,8 @@ button:not(:disabled):active{transform:scale(.97)}
 .facts dd.low{color:var(--warn);font-weight:600}
 .dt-note{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:13px;color:var(--muted)}
 .dt-note.warn-box{background:var(--warn-bg);color:var(--warn)}
+.unk-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.unk-row select{font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--fg)}
 .dt-note.free-box{background:var(--free-bg);color:var(--free-fg)}
 .quick-shift{display:flex;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
 .quick-shift button{flex:1;min-width:64px;height:34px;font-size:13px;padding:0 8px}
@@ -821,6 +823,7 @@ var I18N = {
       failed: "เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง",
       loading: "กำลังเตรียมหน้าเข้าสู่ระบบ…"
     },
+    notLoaded: "ยังโหลดตารางไม่ได้ เลยยังแก้ไม่ได้ เช็กเน็ตแล้วลองใหม่",
     signOut: "ออกจากระบบ",
     famPreview: "ดูหน้าครอบครัว",
     title: "ตารางกะของภูมิ", who: "Poom Panusatid · Tier 1 · MFEC CSOC",
@@ -883,7 +886,8 @@ var I18N = {
       s2: "คลิกในช่องด้านล่าง แล้วกด Ctrl+V เว็บจะหาแถวของภูมิให้เอง", ph: "คลิกตรงนี้ แล้วกด Ctrl+V",
       who: function(s){ return "ใช้แถว: " + s; },
       firstDate: "วันที่ของช่องแรก", firstDateHelp: "ข้อมูลที่วางไม่มีวันที่ จะอ่านทีละช่องโดยเริ่มจากวันที่นี้",
-      found: function(n, r){ return "เจอ " + n + " วัน · " + r; }, blank: "ช่องว่างในรอบเดียวกันจะกลายเป็นวันหยุด",
+      found: function(n, r){ return "เจอ " + n + " วัน · " + r; }, unk: function(n){ return "มี " + n + " วันที่เว็บอ่านรหัสไม่ออก เลือกให้ครบก่อน"; }, pick: "เลือก", keep: "ไม่เปลี่ยน",
+      blank: "ช่องว่างในรอบเดียวกันจะกลายเป็นวันหยุด",
       none: "ยังไม่เจอกะ ลองคัดลอกแถววันที่มาพร้อมแถวของภูมิ", cancel: "ยกเลิก", apply: "ใส่ลงตาราง",
       done: function(n){ return "ใส่แล้ว " + n + " วัน"; }
     },
@@ -951,6 +955,7 @@ var I18N = {
       failed: "Sign-in failed. Please try again.",
       loading: "Getting sign-in ready…"
     },
+    notLoaded: "The roster hasn't loaded, so it can't be edited yet. Check the internet and try again.",
     signOut: "Sign out",
     famPreview: "Family view",
     title: "Poom's Shift Roster", who: "Poom Panusatid · Tier 1 · MFEC CSOC",
@@ -1013,7 +1018,8 @@ var I18N = {
       s2: "Click the box below and press Ctrl+V. Poom's row is found automatically.", ph: "Click here, then press Ctrl+V",
       who: function(s){ return "Row used: " + s; },
       firstDate: "Date of the first cell", firstDateHelp: "No dates in the paste, so cells are read in order from this date.",
-      found: function(n, r){ return n + " days · " + r; }, blank: "Blank cells inside the same cycle become Off.",
+      found: function(n, r){ return n + " days · " + r; }, unk: function(n){ return n + " day(s) have a code the site can't read. Pick one for each."; }, pick: "Pick", keep: "Don't change",
+      blank: "Blank cells inside the same cycle become Off.",
       none: "No shifts found. Copy the date row together with Poom's row.", cancel: "Cancel", apply: "Add to roster",
       done: function(n){ return "Added " + n + " days"; }
     },
@@ -1050,7 +1056,7 @@ var S = {
   undo: [], painting: false, stroke: null, strokeMode: null, lastPainted: null,
   shareTab: "link",
   fam: {month: null, sel: null},
-  net: {status: "loading", dirty: false, pushTimer: null, es: null, poll: null, pullTimer: null}
+  net: {status: "loading", dirty: false, synced: false, rev: 0, inflight: null, again: false, pushTimer: null, es: null, poll: null, pullTimer: null}
 };
 
 function safeGet(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -1112,13 +1118,16 @@ function setNet(st){ S.net.status = st; renderSync(); }
 function pull(notify){
   var url = endpoint();
   if (!url){ if (!S.hasData) setNet("offline"); return Promise.resolve(false); }
+  var rev = S.net.rev, wasDirty = S.net.dirty;
   return fetch(url, {cache: "no-store"}).then(function(res){
     if (!res.ok) throw new Error("HTTP " + res.status);
     return res.json();
   }).then(function(data){
     if (S.net.status !== "saving" && S.net.status !== "err") setNet("ok");
+    /* don't overwrite edits that haven't been saved yet, or that were made while this answer was on its way */
+    if (S.net.dirty || S.painting || wasDirty || rev !== S.net.rev) return true;
+    S.net.synced = true;
     if (!data || typeof data !== "object") return true;
-    if (S.net.dirty || S.painting) return true;           /* don't overwrite edits that haven't been saved yet */
     var remoteAt = typeof data.updatedAt === "string" ? data.updatedAt : null;
     if (!S.hasData || remoteAt !== S.updatedAt){
       var had = S.hasData;
@@ -1208,27 +1217,41 @@ function signOut(){
 
 function scheduleSave(){
   S.net.dirty = true;
+  S.net.rev++;
   setNet("saving");
   clearTimeout(S.net.pushTimer);
   S.net.pushTimer = setTimeout(push, 400);
 }
 function push(){
   var url = endpoint();
-  if (!url || !S.isOwner || !fbAuth || !fbAuth.currentUser){ setNet("err"); return Promise.resolve(false); }
+  /* a save replaces the whole roster, so never save before the real roster has been loaded once */
+  if (!url || !S.net.synced || !S.isOwner || !fbAuth || !fbAuth.currentUser){ setNet("err"); return Promise.resolve(false); }
+  if (S.net.inflight){ S.net.again = true; return S.net.inflight; }   /* one save at a time, so an older one can't land last */
   setNet("saving");
-  var body = JSON.stringify(payload());
-  return fbAuth.currentUser.getIdToken().then(function(tok){
+  var body = JSON.stringify(payload()), rev = S.net.rev;
+  S.net.inflight = fbAuth.currentUser.getIdToken().then(function(tok){
     return fetch(url + "?auth=" + encodeURIComponent(tok), {method: "PUT", headers: {"Content-Type": "application/json"}, body: body});
   }).then(function(res){
     if (res.status === 401 || res.status === 403){ S.net.denied = true; throw new Error("denied"); }
     if (!res.ok) throw new Error("HTTP " + res.status);
-    S.net.dirty = false; S.net.denied = false;
-    setNet("ok");
+    S.net.denied = false;
+    S.net.dirty = rev !== S.net.rev;                      /* edited again meanwhile: the next save is still to come */
+    setNet(S.net.dirty ? "saving" : "ok");
     return true;
   }).catch(function(){
     setNet("err");
     return false;
+  }).then(function(ok){
+    S.net.inflight = null;
+    if (S.net.again){ S.net.again = false; return push(); }
+    return ok;
   });
+  return S.net.inflight;
+}
+/* run fn only when the real roster is on screen; otherwise try loading it first */
+function whenSynced(fn){
+  if (S.net.synced){ fn(); return; }
+  pull(false).then(function(){ if (S.net.synced) fn(); else toast(T().notLoaded); });
 }
 function saveLocal(){
   S.updatedAt = new Date().toISOString();
@@ -1878,7 +1901,7 @@ function codeCell(s){
   if (v === "") return "";
   if (v === "D" || v === "DAY") return "D";
   if (v === "N" || v === "NIGHT") return "N";
-  if (/^(L|AL|SL|PL|VL|VD|BL|LEAVE|ลา)$/.test(v)) return "L";
+  if (/^(L|AL|SL|PL|VL|VD|SD|BL|LEAVE|ลา)$/.test(v)) return "L";
   if (/^(O|OFF|X|-|–|H|HOL|หยุด)$/.test(v)) return "O";
   return null;
 }
@@ -1923,7 +1946,7 @@ function parseImport(text, firstDate){
     var n = ds.filter(function(x){ return x && x.t != null; }).length;
     if (n > best && n >= 2){ best = n; hi = i; hdr = ds; }
   });
-  var map = {};
+  var map = {}, unk = {};                                 /* unk: codes we can't read; the owner picks what they mean */
   if (hdr){
     var prevT = null, yearOffset = 0;
     var resolved = hdr.map(function(item){
@@ -1957,7 +1980,7 @@ function parseImport(text, firstDate){
     });
     if (bi < 0) return {none: true};
     var who = rowName(rows[bi]);
-    resolved.forEach(function(d, j){ if (d == null) return; var c = codeCell(rows[bi][j]); if (c !== null) map[keyOf(d)] = c; });
+    resolved.forEach(function(d, j){ if (d == null) return; var c = codeCell(rows[bi][j]); if (c !== null) map[keyOf(d)] = c; else unk[keyOf(d)] = rows[bi][j].trim(); });
   } else {
     var bi2 = ownerRowIndex(rows, -1), bc2 = 0;
     if (bi2 < 0) rows.forEach(function(r, i){ var n = r.filter(function(c){ var x = codeCell(c); return x === "D" || x === "N" || x === "L"; }).length; if (n > bc2){ bc2 = n; bi2 = i; } });
@@ -1967,35 +1990,48 @@ function parseImport(text, firstDate){
     var cells = rows[bi2], j0 = 0;
     while (j0 < cells.length && codeCell(cells[j0]) === null) j0++;
     var t0 = tOf(firstDate);
-    for (var j = j0; j < cells.length; j++){ var c2 = codeCell(cells[j]); if (c2 !== null) map[keyOf(t0 + (j - j0) * DAY)] = c2; }
+    for (var j = j0; j < cells.length; j++){ var c2 = codeCell(cells[j]); if (c2 !== null) map[keyOf(t0 + (j - j0) * DAY)] = c2; else unk[keyOf(t0 + (j - j0) * DAY)] = cells[j].trim(); }
   }
   var touched = {};
   Object.keys(map).forEach(function(k){ if (map[k] && map[k] !== "O") touched[cycleOf(tOf(k)).start] = true; });
+  Object.keys(unk).forEach(function(k){ touched[cycleOf(tOf(k)).start] = true; });
   Object.keys(map).forEach(function(k){ if (map[k] === ""){ if (touched[cycleOf(tOf(k)).start]) map[k] = "O"; else delete map[k]; } });
-  var keys = Object.keys(map).sort();
-  if (!keys.length || !Object.keys(touched).length) return {none: true};
+  var all = Object.keys(map).concat(Object.keys(unk)).sort(), keys = Object.keys(map);
+  if (!all.length || !Object.keys(touched).length) return {none: true};
   var cnt = {D: 0, N: 0, L: 0, O: 0}; keys.forEach(function(k){ cnt[map[k]]++; });
-  return {map: map, first: tOf(keys[0]), last: tOf(keys[keys.length - 1]), n: keys.length, cnt: cnt, sequential: !hdr, who: who};
+  return {map: map, unk: unk, first: tOf(all[0]), last: tOf(all[all.length - 1]), n: all.length, cnt: cnt, sequential: !hdr, who: who};
 }
-var impResult = null;
+var impResult = null, impPicks = {};
+function impReady(){ return !!impResult && Object.keys(impResult.unk).every(function(k){ return impPicks[k]; }); }
 function updateImport(){
   var L = T(), text = $("#impText").value, fd = $("#impDate").value;
   var r = text.trim() ? parseImport(text, fd || null) : {empty: true};
   impResult = r.map ? r : null;
+  impPicks = {};
   $("#impDateRow").hidden = !(r.needDate || r.sequential);
   var pv = $("#impPreview");
   if (r.map){
     pv.innerHTML = (r.who ? '<div>' + esc(L.imp.who(r.who)) + '</div>' : '') +
       '<div><b>' + esc(L.imp.found(r.n, fRange(r.first, r.last))) + '</b></div><div class="row">' +
       ["D", "N", "L", "O"].filter(function(c){ return r.cnt[c]; }).map(function(c){ return chip(c, L.name[c] + " " + r.cnt[c]); }).join("") +
-      '</div><p class="help">' + esc(L.imp.blank) + '</p>';
+      '</div>' + unkHtml(r.unk) + '<p class="help">' + esc(L.imp.blank) + '</p>';
   } else if (r.none) pv.innerHTML = '<p class="help">' + esc(L.imp.none) + '</p>';
   else pv.innerHTML = "";
-  $("#impApply").disabled = !impResult;
+  $("#impApply").disabled = !impReady();
+}
+function unkHtml(unk){
+  var L = T(), ks = Object.keys(unk).sort();
+  if (!ks.length) return "";
+  return '<div class="dt-note warn-box"><b>' + esc(L.imp.unk(ks.length)) + '</b>' + ks.map(function(k){
+    return '<label class="unk-row"><span>' + esc(fShort(tOf(k)) + ": " + unk[k]) + '</span><select data-unk="' + k + '"><option value="">' + esc(L.imp.pick) + '</option>' +
+      ["D", "N", "L", "O"].map(function(c){ return '<option value="' + c + '">' + esc(L.name[c]) + '</option>'; }).join("") +
+      '<option value="KEEP">' + esc(L.imp.keep) + '</option></select></label>';
+  }).join("") + '</div>';
 }
 function applyImport(){
-  if (!impResult) return;
+  if (!impReady()) return;
   var g = {}, map = impResult.map, firstShift = null;
+  Object.keys(impPicks).forEach(function(k){ if (VALID_CODES[impPicks[k]]) map[k] = impPicks[k]; });
   Object.keys(map).sort().forEach(function(k){
     var v = map[k];
     if (VALID_CODES[v] && v !== val(k)){ g[k] = val(k); if (v === "O") delete S.days[k]; else S.days[k] = v; }
@@ -2125,7 +2161,7 @@ $("#copyMsgBtn").addEventListener("click", function(){ copyText($("#shareMsgText
 $("#dlIcsFreeBtn").addEventListener("click", function(){ downloadIcs(true); });
 $("#dlIcsShiftBtn").addEventListener("click", function(){ downloadIcs(false); });
 
-$("#editBtn").addEventListener("click", function(){ S.edit = true; renderOwner(); });
+$("#editBtn").addEventListener("click", function(){ whenSynced(function(){ S.edit = true; renderOwner(); }); });
 $("#doneBtn").addEventListener("click", function(){ S.edit = false; renderOwner(); });
 $("#undoBtn").addEventListener("click", undo);
 $("#brush").addEventListener("click", function(e){ var b = e.target.closest("[data-brush]"); if (!b) return; S.brush = b.dataset.brush; renderControls(); });
@@ -2141,6 +2177,11 @@ $("#importBtn").addEventListener("click", function(){ $("#impText").value = ""; 
 $("#impCloseX").addEventListener("click", function(){ closeDlg($("#impDlg")); });
 $("#impText").addEventListener("input", updateImport);
 $("#impDate").addEventListener("input", updateImport);
+$("#impPreview").addEventListener("change", function(e){
+  var k = e.target.dataset && e.target.dataset.unk; if (!k) return;
+  impPicks[k] = e.target.value;
+  $("#impApply").disabled = !impReady();
+});
 $("#impCancel").addEventListener("click", function(){ closeDlg($("#impDlg")); });
 $("#impApply").addEventListener("click", applyImport);
 
@@ -2152,6 +2193,7 @@ $("#detail").addEventListener("click", function(e){
     S.stroke = null;
     return;
   }
+  if (e.target.closest("#delNoteBtn, #saveNoteBtn") && !S.net.synced){ whenSynced(renderOwner); return; }
   if (e.target.closest("#delNoteBtn") && S.sel){
     delete S.notes[S.sel];
     var di = $("#dayNoteInput"); if (di) di.value = "";
